@@ -557,7 +557,7 @@
       "Verify main content area shows event list",
       "Verify layout is not stacked"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -568,7 +568,7 @@
       "Verify filters are in a collapsible section",
       "Verify main content is below filters"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -579,7 +579,7 @@
       "Verify filters are in a bottom sheet or drawer",
       "Verify filter button opens the bottom sheet"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -664,7 +664,7 @@
       "Select end date and time",
       "Verify events are filtered to the selected range"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -676,7 +676,7 @@
       "Select multiple event types",
       "Verify events of all selected types are shown"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -686,7 +686,7 @@
       "Select 'read' tool",
       "Verify only events related to read tool are shown"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -696,7 +696,7 @@
       "Verify events are filtered as you type",
       "Verify matching text is highlighted in results"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
