@@ -610,7 +610,7 @@
       "Verify toast notification appears with error message",
       "Verify toast auto-dismisses after a few seconds"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -621,7 +621,7 @@
       "Verify retry button is shown",
       "Click retry button and verify request is retried"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
