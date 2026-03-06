@@ -48,3 +48,8 @@
 - Implemented: Dark mode toggle and loading skeletons
 - Files changed: frontend/src/components/DarkModeToggle.tsx, frontend/src/components/LoadingSkeleton.tsx, frontend/src/components/Header.tsx, frontend/src/pages/SessionView.tsx
 - Notes: Added dark mode toggle with localStorage persistence and system preference detection. Added animated loading skeletons for better UX. Marked features 52, 56 as passing. 69 features done, 15 remaining.
+
+## 2026-03-06T14:00:00Z
+- Implemented: README documentation and static file serving
+- Files changed: README.md, backend/cmd/server/main.go
+- Notes: Added comprehensive README with installation, configuration, and API documentation. Backend now serves frontend static files from ./static directory with client-side routing support. Marked features 80, 82 as passing. 71 features done, 13 remaining.

@@ -838,7 +838,7 @@
       "Navigate to http://localhost:8080/",
       "Verify frontend application loads"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -858,7 +858,7 @@
       "Verify it contains installation steps for frontend and backend",
       "Verify it contains configuration instructions"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
