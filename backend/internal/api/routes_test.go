@@ -270,3 +270,45 @@ func TestGetSessionWithSearch(t *testing.T) {
 		t.Errorf("expected 1 event matching 'hello', got %d", len(events))
 	}
 }
+
+func TestGetSessionExport(t *testing.T) {
+	cfg := fixtureConfig()
+	r := setupRouter(cfg)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/session/test-session/export", nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+
+	contentType := w.Header().Get("Content-Type")
+	if contentType != "application/pdf" {
+		t.Errorf("expected Content-Type application/pdf, got %s", contentType)
+	}
+
+	// Check PDF magic bytes
+	body := w.Body.Bytes()
+	if len(body) < 4 || string(body[:4]) != "%PDF" {
+		t.Error("response does not appear to be a valid PDF")
+	}
+}
+
+func TestGetSessionExportWithFilters(t *testing.T) {
+	cfg := fixtureConfig()
+	r := setupRouter(cfg)
+
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/session/test-session/export?eventType=message", nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+
+	contentType := w.Header().Get("Content-Type")
+	if contentType != "application/pdf" {
+		t.Errorf("expected Content-Type application/pdf, got %s", contentType)
+	}
+}

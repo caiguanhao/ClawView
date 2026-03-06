@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/clawview/backend/internal/config"
+	"github.com/clawview/backend/internal/export"
 	"github.com/clawview/backend/internal/parser"
 	"github.com/gin-gonic/gin"
 )
@@ -132,11 +133,83 @@ func sessionHandler(cfg *config.Config) gin.HandlerFunc {
 func exportHandler(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		sessionID := c.Param("sessionId")
-		// TODO: Implement PDF export logic
-		c.JSON(http.StatusOK, gin.H{
-			"sessionId": sessionID,
-			"message":   "Export not implemented yet",
-		})
+
+		if err := parser.ValidateSessionID(sessionID); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":     "invalid session ID",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		filePath, err := resolveSessionFile(cfg, sessionID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error":     "session not found",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		// Check file permissions and size (same as session handler)
+		stat, err := os.Stat(filePath)
+		if err != nil {
+			if os.IsPermission(err) {
+				c.JSON(http.StatusForbidden, gin.H{
+					"error":     "permission denied",
+					"sessionId": sessionID,
+				})
+				return
+			}
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error":     "failed to read session file",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		if stat.Size() > cfg.Limits.MaxFileSize {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{
+				"error":       "file too large",
+				"sessionId":   sessionID,
+				"fileSize":    stat.Size(),
+				"maxFileSize": cfg.Limits.MaxFileSize,
+			})
+			return
+		}
+
+		// Parse with same filters as session endpoint
+		opts := parser.FilterOptions{
+			Offset:    0, // Export all matching events
+			Limit:     cfg.Limits.MaxSearchResults,
+			EventType: c.Query("eventType"),
+			ToolName:  c.Query("toolName"),
+			Search:    c.Query("search"),
+			StartTime: c.Query("startTime"),
+			EndTime:   c.Query("endTime"),
+		}
+
+		info, err := parser.ParseSessionFile(filePath, opts)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":     fmt.Sprintf("failed to parse session: %v", err),
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		info.SessionID = sessionID
+
+		// Generate PDF
+		c.Header("Content-Type", "application/pdf")
+		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s.pdf", sessionID))
+
+		if err := export.GeneratePDF(c.Writer, info); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error":     fmt.Sprintf("failed to generate PDF: %v", err),
+				"sessionId": sessionID,
+			})
+		}
 	}
 }
 
