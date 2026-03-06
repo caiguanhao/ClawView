@@ -455,7 +455,7 @@
       "Verify session ID input field is visible",
       "Verify filter controls are visible in header"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -466,7 +466,7 @@
       "Verify each card shows event type badge, timestamp, line number",
       "Verify each card has expandable JSON tree and copy button"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -478,7 +478,7 @@
       "Click to collapse the tree",
       "Verify nested objects are hidden"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -489,7 +489,7 @@
       "Verify strings, numbers, booleans have distinct colors",
       "Verify syntax highlighting follows the color scheme"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
