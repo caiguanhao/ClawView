@@ -1,0 +1,17 @@
+# ClawView Backend Configuration Example
+# Copy this file to config.yaml and adjust values as needed
+
+# Directory containing JSONL session files
+jsonl_dir: "/path/to/sessions"
+
+# Server configuration
+server:
+  port: "8080"
+  host: "0.0.0.0"
+  cors_origin: "*"  # Use specific origin in production
+
+# Limits
+limits:
+  max_file_size: 1073741824  # 1GB in bytes
+  page_size: 100
+  max_search_results: 1000
