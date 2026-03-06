@@ -499,7 +499,7 @@
       "Verify each event card shows its JSONL line number",
       "Verify line numbers correspond to actual file line numbers"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -509,7 +509,7 @@
       "Verify content is copied to clipboard",
       "Verify toast notification shows success message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -520,7 +520,7 @@
       "Verify custom events have a different badge color",
       "Verify all event types have visually distinct badges"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
