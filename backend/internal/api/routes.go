@@ -1,9 +1,14 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
 
 	"github.com/clawview/backend/internal/config"
+	"github.com/clawview/backend/internal/parser"
 	"github.com/gin-gonic/gin"
 )
 
@@ -34,24 +39,112 @@ func configHandler(cfg *config.Config) gin.HandlerFunc {
 	}
 }
 
+func resolveSessionFile(cfg *config.Config, sessionID string) (string, error) {
+	// Try direct path: {JSONL_DIR}/{sessionId}.jsonl
+	directPath := filepath.Join(cfg.JSONLDir, sessionID+".jsonl")
+	if _, err := os.Stat(directPath); err == nil {
+		return directPath, nil
+	}
+
+	// Try agent paths: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl
+	pattern := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl")
+	matches, err := filepath.Glob(pattern)
+	if err == nil && len(matches) > 0 {
+		return matches[0], nil
+	}
+
+	return "", fmt.Errorf("session not found: %s", sessionID)
+}
+
 func sessionHandler(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		sessionId := c.Param("sessionId")
-		// TODO: Implement session loading logic
-		c.JSON(http.StatusOK, gin.H{
-			"sessionId": sessionId,
-			"message":   "Not implemented yet",
-		})
+		sessionID := c.Param("sessionId")
+
+		if err := parser.ValidateSessionID(sessionID); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":     "invalid session ID",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		filePath, err := resolveSessionFile(cfg, sessionID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error":     "session not found",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		// Check file permissions
+		stat, err := os.Stat(filePath)
+		if err != nil {
+			if os.IsPermission(err) {
+				c.JSON(http.StatusForbidden, gin.H{
+					"error":     "permission denied",
+					"sessionId": sessionID,
+				})
+				return
+			}
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error":     "failed to read session file",
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		// Check file size
+		if stat.Size() > cfg.Limits.MaxFileSize {
+			c.JSON(http.StatusRequestEntityTooLarge, gin.H{
+				"error":       "file too large",
+				"sessionId":   sessionID,
+				"fileSize":    stat.Size(),
+				"maxFileSize": cfg.Limits.MaxFileSize,
+			})
+			return
+		}
+
+		opts := parser.FilterOptions{
+			Offset:    getQueryInt(c, "offset", 0),
+			Limit:     getQueryInt(c, "limit", cfg.Limits.PageSize),
+			EventType: c.Query("eventType"),
+			ToolName:  c.Query("toolName"),
+			Search:    c.Query("search"),
+			StartTime: c.Query("startTime"),
+			EndTime:   c.Query("endTime"),
+		}
+
+		info, err := parser.ParseSessionFile(filePath, opts)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error":     fmt.Sprintf("failed to parse session: %v", err),
+				"sessionId": sessionID,
+			})
+			return
+		}
+
+		info.SessionID = sessionID
+		c.JSON(http.StatusOK, info)
 	}
 }
 
 func exportHandler(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		sessionId := c.Param("sessionId")
+		sessionID := c.Param("sessionId")
 		// TODO: Implement PDF export logic
 		c.JSON(http.StatusOK, gin.H{
-			"sessionId": sessionId,
+			"sessionId": sessionID,
 			"message":   "Export not implemented yet",
 		})
 	}
+}
+
+func getQueryInt(c *gin.Context, key string, defaultVal int) int {
+	if v := c.Query(key); v != "" {
+		if i, err := strconv.Atoi(v); err == nil {
+			return i
+		}
+	}
+	return defaultVal
 }
