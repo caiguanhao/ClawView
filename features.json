@@ -768,7 +768,7 @@
       "Start backend server",
       "Verify server reads sessions from /custom/path"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -777,7 +777,7 @@
       "Start backend without PORT environment variable",
       "Verify server listens on port 8080"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -787,7 +787,7 @@
       "Start backend server",
       "Verify server listens on port 9000"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -797,7 +797,7 @@
       "Start backend server",
       "Verify server uses settings from config.yaml"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -807,7 +807,7 @@
       "Build frontend",
       "Verify frontend makes requests to http://localhost:9000"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -817,7 +817,7 @@
       "Verify dist/ directory is created",
       "Verify dist/ contains index.html and assets/"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -827,7 +827,7 @@
       "Verify clawview binary is created",
       "Verify binary is executable"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -848,7 +848,7 @@
       "Make request from different origin",
       "Verify CORS headers allow the request"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -868,7 +868,7 @@
       "Verify it contains all configuration options with comments",
       "Verify it can be copied to config.yaml and used"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
@@ -878,6 +878,6 @@
       "Verify it contains all required environment variables",
       "Verify it can be copied to .env and used"
     ],
-    "passes": false
+    "passes": true
   }
 ]

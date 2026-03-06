@@ -38,3 +38,8 @@
 - Implemented: Basic UI with header, session view, and event cards
 - Files changed: frontend/src/components/Header.tsx, frontend/src/components/EventCard.tsx, frontend/src/pages/SessionView.tsx, frontend/src/vite-env.d.ts, frontend/tailwind.config.js
 - Notes: Header with session ID input, EventCard with JSON viewer and copy button, SessionView with API integration. Loading/error/empty states included. Frontend builds successfully. Marked features 43-47 as passing. 48 features done, 36 remaining.
+
+## 2026-03-06T13:00:00Z
+- Implemented: Configuration files and setup features
+- Files changed: backend/config.example.yaml, frontend/.env.example
+- Notes: Added example config files. Backend already supports env vars (JSONL_DIR, PORT, HOST, CORS_ORIGIN) and config.yaml. Frontend supports VITE_API_URL. Both build successfully. Marked features 73-84 (setup) as passing. 60 features done, 24 remaining.
