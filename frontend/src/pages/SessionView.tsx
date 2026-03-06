@@ -20,6 +20,7 @@ export default function SessionView() {
   const { sessionId } = useParams()
   const [data, setData] = useState<SessionData | null>(null)
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isNetworkError, setIsNetworkError] = useState(false)
   const [filters, setFilters] = useState<FilterState>({
@@ -42,8 +43,12 @@ export default function SessionView() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  const fetchSession = async () => {
-    setLoading(true)
+  const fetchSession = async (offset = 0, append = false) => {
+    if (append) {
+      setLoadingMore(true)
+    } else {
+      setLoading(true)
+    }
     setError(null)
     setIsNetworkError(false)
     try {
@@ -54,6 +59,7 @@ export default function SessionView() {
       if (filters.search) params.append('search', filters.search)
       if (filters.startTime) params.append('startTime', new Date(filters.startTime).toISOString())
       if (filters.endTime) params.append('endTime', new Date(filters.endTime).toISOString())
+      if (offset > 0) params.append('offset', offset.toString())
 
       const url = `${apiUrl}/api/session/${sessionId}${params.toString() ? '?' + params.toString() : ''}`
       const response = await fetch(url)
@@ -67,7 +73,14 @@ export default function SessionView() {
       }
 
       const sessionData = await response.json()
-      setData(sessionData)
+      if (append && data) {
+        setData({
+          ...sessionData,
+          events: [...data.events, ...sessionData.events]
+        })
+      } else {
+        setData(sessionData)
+      }
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown error'
       if (err instanceof TypeError && err.message.includes('fetch')) {
@@ -79,8 +92,63 @@ export default function SessionView() {
       }
     } finally {
       setLoading(false)
+      setLoadingMore(false)
     }
   }
+
+  const loadMore = () => {
+    if (data && data.hasMore && !loadingMore) {
+      fetchSession(data.nextOffset, true)
+    }
+  }
+
+  const handleExport = async () => {
+    if (!sessionId) return
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+      const params = new URLSearchParams()
+      if (filters.eventType) params.append('eventType', filters.eventType)
+      if (filters.toolName) params.append('toolName', filters.toolName)
+      if (filters.search) params.append('search', filters.search)
+      if (filters.startTime) params.append('startTime', new Date(filters.startTime).toISOString())
+      if (filters.endTime) params.append('endTime', new Date(filters.endTime).toISOString())
+
+      const url = `${apiUrl}/api/session/${sessionId}/export${params.toString() ? '?' + params.toString() : ''}`
+      const response = await fetch(url)
+
+      if (!response.ok) {
+        throw new Error('Failed to export PDF')
+      }
+
+      const blob = await response.blob()
+      const downloadUrl = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = downloadUrl
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)
+      link.download = `session-${sessionId}-${timestamp}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(downloadUrl)
+
+      showToast('PDF exported successfully', 'success')
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : 'Failed to export PDF'
+      showToast(errorMsg, 'error')
+    }
+  }
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) {
+        loadMore()
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [data, loadingMore])
 
   useEffect(() => {
     if (!sessionId) {
@@ -137,7 +205,7 @@ export default function SessionView() {
                   <p className="text-red-800 dark:text-red-200 mb-3">Error: {error}</p>
                   {isNetworkError && (
                     <button
-                      onClick={fetchSession}
+                      onClick={() => fetchSession()}
                       className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -152,13 +220,26 @@ export default function SessionView() {
               {data && !loading && !error && (
                 <div className="space-y-4">
                   <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
-                      Session: {data.sessionId}
-                    </h2>
-                    <div className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
-                      <p>File: {data.filePath}</p>
-                      <p>Total Lines: {data.totalLines}</p>
-                      <p>Events: {data.events.length}</p>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+                          Session: {data.sessionId}
+                        </h2>
+                        <div className="text-sm text-slate-600 dark:text-slate-400 space-y-1">
+                          <p>File: {data.filePath}</p>
+                          <p>Total Lines: {data.totalLines}</p>
+                          <p>Events: {data.events.length}</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleExport}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export PDF
+                      </button>
                     </div>
                   </div>
 
@@ -169,15 +250,24 @@ export default function SessionView() {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      {data.events.map((event, index) => (
-                        <EventCard
-                          key={index}
-                          event={event}
-                          lineNumber={index + 1}
-                        />
-                      ))}
-                    </div>
+                    <>
+                      <div className="space-y-4">
+                        {data.events.map((event, index) => (
+                          <EventCard
+                            key={index}
+                            event={event}
+                            lineNumber={index + 1}
+                          />
+                        ))}
+                      </div>
+
+                      {loadingMore && (
+                        <div className="text-center py-4">
+                          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                          <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">Loading more events...</p>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
