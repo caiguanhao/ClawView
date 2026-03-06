@@ -130,7 +130,7 @@
       "Verify response is 400",
       "Verify response contains error message with line number 5"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -141,7 +141,7 @@
       "Verify response is 413",
       "Verify response contains error message with file size and max size"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -266,7 +266,7 @@
       "Verify events are returned incrementally",
       "Verify memory usage stays within acceptable limits"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -277,7 +277,7 @@
       "Apply eventType=custom filter",
       "Verify only custom events are returned"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -287,7 +287,7 @@
       "Verify only events related to read tool are returned",
       "Verify both tool calls and tool results are included"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -298,7 +298,7 @@
       "Verify search is case-insensitive",
       "Verify search works in nested JSON fields"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -308,7 +308,7 @@
       "Verify only events within the time range are returned",
       "Verify boundary conditions (events exactly at startTime/endTime)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -318,7 +318,7 @@
       "Verify only events matching ALL criteria are returned",
       "Verify no events matching only some criteria are included"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
