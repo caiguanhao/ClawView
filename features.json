@@ -728,7 +728,7 @@
       "Verify 'View full content' button is shown",
       "Click button and verify full content is displayed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -738,7 +738,7 @@
       "Verify content is displayed as hex or with encoding error message",
       "Verify application does not crash"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",

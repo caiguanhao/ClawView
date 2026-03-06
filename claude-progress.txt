@@ -82,3 +82,8 @@
   * Frontend: Responsive layout, filters, lazy loading, toast notifications, dark mode
   * Both build successfully and work together
 - Next steps: The remaining 2 features are edge cases that can be implemented later if needed
+
+## 2026-03-07T08:35:00Z
+- Implemented: Content truncation for very long lines and non-UTF8 content handling
+- Files changed: frontend/src/components/EventCard.tsx, backend/internal/parser/parser.go
+- Notes: Frontend now truncates content larger than 100KB with expand/collapse button. Shows content size indicator. Backend detects non-UTF8 content and converts to hex representation with error type. Both features handle edge cases gracefully. Marked features 69, 70 as passing. 83 features done, 1 remaining.
