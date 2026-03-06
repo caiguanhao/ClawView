@@ -424,7 +424,7 @@
       "Send 101 requests to /api/session/:sessionId within 1 minute",
       "Verify 101st request is rejected with 429 Too Many Requests"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -433,7 +433,7 @@
       "Send 11 requests to /api/session/:sessionId/export within 1 minute",
       "Verify 11th request is rejected with 429 Too Many Requests"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",

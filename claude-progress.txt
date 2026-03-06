@@ -28,3 +28,8 @@
 - Implemented: Input validation for security (search length, timestamp format, bounded parameters)
 - Files changed: backend/internal/api/routes.go
 - Notes: 23 tests passing. Marked features 37-39, 42 as passing. 41 features done, 43 remaining. Backend core functionality complete. Rate limiting (features 40-41) would require middleware setup. Moving to frontend next or stopping for context.
+
+## 2026-03-06T12:00:00Z
+- Implemented: Rate limiting for API endpoints
+- Files changed: backend/internal/middleware/ratelimit.go, backend/internal/middleware/ratelimit_test.go, backend/internal/api/routes.go
+- Notes: Added IP-based rate limiting middleware. Session endpoint: 100 req/min, Export endpoint: 10 req/min. All middleware tests passing. Marked features 40-41 as passing. 43 features done, 41 remaining.
