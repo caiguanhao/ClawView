@@ -1,0 +1,74 @@
+import { useState } from 'react'
+import { Copy, Check } from 'lucide-react'
+import JsonView from 'react18-json-view'
+import 'react18-json-view/src/style.css'
+
+interface EventCardProps {
+  event: any
+  lineNumber: number
+}
+
+export default function EventCard({ event, lineNumber }: EventCardProps) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(event, null, 2))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch (err) {
+      console.error('Failed to copy:', err)
+    }
+  }
+
+  const getEventTypeBadge = (type: string) => {
+    const colors: Record<string, string> = {
+      message: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+      custom: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+      thinking_level_change: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+      session_header: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+    }
+    return colors[type] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
+  }
+
+  return (
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-4 shadow-sm">
+      <div className="flex items-start justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className={`px-2 py-1 rounded text-xs font-medium ${getEventTypeBadge(event.type)}`}>
+            {event.type}
+          </span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Line {lineNumber}
+          </span>
+          {event.timestamp && (
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {new Date(event.timestamp).toLocaleString()}
+            </span>
+          )}
+        </div>
+
+        <button
+          onClick={handleCopy}
+          className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
+          title="Copy to clipboard"
+        >
+          {copied ? (
+            <Check className="w-4 h-4 text-green-600" />
+          ) : (
+            <Copy className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+          )}
+        </button>
+      </div>
+
+      <div className="text-sm">
+        <JsonView
+          src={event}
+          collapsed={1}
+          theme="default"
+          dark={false}
+        />
+      </div>
+    </div>
+  )
+}
