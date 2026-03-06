@@ -8,3 +8,8 @@
 - Implemented: GET /api/health returns health status
 - Files changed: backend/cmd/server/main.go, backend/internal/api/routes_test.go
 - Notes: Fixed unused import in main.go. Both endpoints were already scaffolded, added tests to verify.
+
+## 2026-03-06T08:45:00Z
+- Implemented: JSONL parser with streaming, filtering, pagination, and session endpoint
+- Files changed: backend/internal/parser/parser.go, backend/internal/parser/parser_test.go, backend/internal/api/routes.go
+- Notes: Parser supports eventType, toolName, search, startTime, endTime filters with AND logic. Session file resolution supports both direct paths and agent subdirectories. Error handling for 400/403/404/413. 14 tests all passing. Marked features 1-11, 14, 18-24 as passing.

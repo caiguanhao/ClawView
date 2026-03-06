@@ -18,7 +18,7 @@
       "Verify response contains sessionId, filePath, fileSize, totalLines, events, hasMore, nextOffset fields",
       "Verify events is an array"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -29,7 +29,7 @@
       "Verify events array starts from offset 100",
       "Verify nextOffset reflects the new position"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -39,7 +39,7 @@
       "Verify response is 200",
       "Verify events array contains at most 50 items"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -49,7 +49,7 @@
       "Verify response is 200",
       "Verify all events in response have type=message"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -59,7 +59,7 @@
       "Verify response is 200",
       "Verify all tool-related events have toolName=read"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -69,7 +69,7 @@
       "Verify response is 200",
       "Verify all returned events contain the search term 'test' in their content"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -79,7 +79,7 @@
       "Verify response is 200",
       "Verify all events have timestamp >= startTime"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -89,7 +89,7 @@
       "Verify response is 200",
       "Verify all events have timestamp <= endTime"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -99,7 +99,7 @@
       "Verify response is 200",
       "Verify all events match all filter criteria"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -109,7 +109,7 @@
       "Verify response is 404",
       "Verify response contains error message and sessionId"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -119,7 +119,7 @@
       "Verify response is 400",
       "Verify response contains error message about invalid session ID"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -152,7 +152,7 @@
       "Verify response is 403",
       "Verify response contains error message about permission denied"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -193,7 +193,7 @@
       "Verify session header is extracted with type, version, id, timestamp, cwd fields",
       "Verify session metadata is available to the application"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -203,7 +203,7 @@
       "Verify message events have type=message, role=user",
       "Verify content array is parsed correctly with text blocks"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -214,7 +214,7 @@
       "Verify content array contains toolCall blocks with id, name, arguments",
       "Verify usage and cost information is parsed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -225,7 +225,7 @@
       "Verify toolCallId and toolName are present",
       "Verify isError flag is parsed correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -235,7 +235,7 @@
       "Verify events have type=custom and customType field",
       "Verify data object is parsed correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -245,7 +245,7 @@
       "Verify events have type=thinking_level_change",
       "Verify thinkingLevel field is present"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -255,7 +255,7 @@
       "Verify all event types are parsed without errors",
       "Verify type field is preserved for all events"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
