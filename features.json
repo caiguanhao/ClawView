@@ -163,7 +163,7 @@
       "Verify Content-Type header is application/pdf",
       "Verify response body is a valid PDF file"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -173,7 +173,7 @@
       "Verify response is 200",
       "Verify PDF contains only filtered events"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -330,7 +330,7 @@
       "Verify next 100 events are returned",
       "Verify no overlap between pages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -340,7 +340,7 @@
       "Open PDF and verify JSON content has color-coded syntax",
       "Verify code blocks are formatted correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
@@ -351,7 +351,7 @@
       "Verify timestamps and line numbers are visible",
       "Verify JSON trees are properly indented"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -362,7 +362,7 @@
       "Attempt to access session with ID ../../../root/.ssh/id_rsa",
       "Verify request is rejected with 400 error"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -373,7 +373,7 @@
       "Attempt to access session with ID longer than 128 characters",
       "Verify request is rejected with 400 error"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -384,7 +384,7 @@
       "Verify all attempts are rejected",
       "Verify only files within JSONL_DIR can be accessed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",

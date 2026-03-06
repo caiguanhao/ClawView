@@ -18,3 +18,8 @@
 - Implemented: Malformed line tracking, API-level tests with fixtures, 413 file size check
 - Files changed: backend/internal/parser/parser.go, backend/internal/api/routes_test.go, backend/test/fixtures/test-session.jsonl
 - Notes: 21 total tests passing. Marked features 12, 13, 25-30 as passing.
+
+## 2026-03-06T09:15:00Z
+- Implemented: PDF export with filtering, color-coded syntax highlighting, structure preservation
+- Files changed: backend/internal/export/pdf.go, backend/internal/api/routes.go, backend/internal/api/routes_test.go
+- Notes: 23 tests passing. PDF export supports all filters. Marked features 15, 16, 31-36 as passing. 37 features done, 47 remaining.
