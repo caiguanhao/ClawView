@@ -28,6 +28,14 @@ func main() {
 	}
 	r.Use(cors.New(corsConfig))
 
+	// Serve static files from ./static directory
+	r.Static("/assets", "./static/assets")
+	r.StaticFile("/", "./static/index.html")
+	r.NoRoute(func(c *gin.Context) {
+		// Serve index.html for client-side routing
+		c.File("./static/index.html")
+	})
+
 	// Register routes
 	api.RegisterRoutes(r, cfg)
 
