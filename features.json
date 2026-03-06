@@ -533,7 +533,7 @@
       "Verify text uses text-slate-900 (light mode)",
       "Verify accent colors use text-blue-600 (light mode)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -600,7 +600,7 @@
       "Verify empty state message is displayed",
       "Verify message says 'No events in this session' or similar"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -631,7 +631,7 @@
       "Verify session abc123 is loaded automatically",
       "Verify URL updates when session ID is entered manually"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -642,7 +642,7 @@
       "Verify session is loaded",
       "Verify URL updates to /session/{sessionId}"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -717,7 +717,7 @@
       "Verify toast notification shows 'Copied to clipboard'",
       "Verify button icon changes briefly to indicate success"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -748,7 +748,7 @@
       "Verify timestamp is displayed as-is without crashing",
       "Verify event is still shown in the list"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -758,7 +758,7 @@
       "Verify missing fields show 'N/A' or similar placeholder",
       "Verify event card is still rendered"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "setup",
