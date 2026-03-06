@@ -4,6 +4,7 @@ import Header from '../components/Header'
 import EventCard from '../components/EventCard'
 import LoadingSkeleton from '../components/LoadingSkeleton'
 import FilterSidebar, { FilterState } from '../components/FilterSidebar'
+import { useToast } from '../components/ToastContainer'
 
 interface SessionData {
   sessionId: string
@@ -20,6 +21,7 @@ export default function SessionView() {
   const [data, setData] = useState<SessionData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [isNetworkError, setIsNetworkError] = useState(false)
   const [filters, setFilters] = useState<FilterState>({
     eventType: '',
     toolName: '',
@@ -29,6 +31,7 @@ export default function SessionView() {
   })
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const { showToast } = useToast()
 
   useEffect(() => {
     const checkMobile = () => {
@@ -39,42 +42,54 @@ export default function SessionView() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  const fetchSession = async () => {
+    setLoading(true)
+    setError(null)
+    setIsNetworkError(false)
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+      const params = new URLSearchParams()
+      if (filters.eventType) params.append('eventType', filters.eventType)
+      if (filters.toolName) params.append('toolName', filters.toolName)
+      if (filters.search) params.append('search', filters.search)
+      if (filters.startTime) params.append('startTime', new Date(filters.startTime).toISOString())
+      if (filters.endTime) params.append('endTime', new Date(filters.endTime).toISOString())
+
+      const url = `${apiUrl}/api/session/${sessionId}${params.toString() ? '?' + params.toString() : ''}`
+      const response = await fetch(url)
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        const errorMsg = errorData.error || 'Failed to fetch session'
+        setError(errorMsg)
+        showToast(errorMsg, 'error')
+        throw new Error(errorMsg)
+      }
+
+      const sessionData = await response.json()
+      setData(sessionData)
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : 'Unknown error'
+      if (err instanceof TypeError && err.message.includes('fetch')) {
+        setIsNetworkError(true)
+        setError('Network error. Please check your connection.')
+        showToast('Network error. Please check your connection.', 'error')
+      } else {
+        setError(errorMsg)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     if (!sessionId) {
       setData(null)
       return
     }
 
-    const fetchSession = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
-        const params = new URLSearchParams()
-        if (filters.eventType) params.append('eventType', filters.eventType)
-        if (filters.toolName) params.append('toolName', filters.toolName)
-        if (filters.search) params.append('search', filters.search)
-        if (filters.startTime) params.append('startTime', new Date(filters.startTime).toISOString())
-        if (filters.endTime) params.append('endTime', new Date(filters.endTime).toISOString())
-
-        const url = `${apiUrl}/api/session/${sessionId}${params.toString() ? '?' + params.toString() : ''}`
-        const response = await fetch(url)
-
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Failed to fetch session')
-        }
-
-        const sessionData = await response.json()
-        setData(sessionData)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error')
-      } finally {
-        setLoading(false)
-      }
-    }
-
     fetchSession()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, filters])
 
   return (
@@ -119,7 +134,18 @@ export default function SessionView() {
 
               {error && (
                 <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                  <p className="text-red-800 dark:text-red-200">Error: {error}</p>
+                  <p className="text-red-800 dark:text-red-200 mb-3">Error: {error}</p>
+                  {isNetworkError && (
+                    <button
+                      onClick={fetchSession}
+                      className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
 

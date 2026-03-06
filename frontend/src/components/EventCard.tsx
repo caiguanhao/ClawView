@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import JsonView from 'react18-json-view'
 import 'react18-json-view/src/style.css'
+import { useToast } from './ToastContainer'
 
 interface EventCardProps {
   event: any
@@ -10,14 +11,17 @@ interface EventCardProps {
 
 export default function EventCard({ event, lineNumber }: EventCardProps) {
   const [copied, setCopied] = useState(false)
+  const { showToast } = useToast()
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(event, null, 2))
       setCopied(true)
+      showToast('Copied to clipboard', 'success')
       setTimeout(() => setCopied(false), 2000)
     } catch (err) {
       console.error('Failed to copy:', err)
+      showToast('Failed to copy', 'error')
     }
   }
 
