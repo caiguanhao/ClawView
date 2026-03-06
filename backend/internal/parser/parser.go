@@ -2,6 +2,7 @@ package parser
 
 import (
 	"bufio"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var safeSessionIDRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
@@ -113,6 +115,24 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 		}
 
 		totalLines++
+
+		// Check if line is valid UTF-8
+		if !utf8.Valid(line) {
+			// Convert non-UTF8 bytes to hex representation
+			hexLine := []byte(fmt.Sprintf(`{"type":"error","line":%d,"error":"non-UTF8 content","hex":"%s"}`, lineNum, hex.EncodeToString(line)))
+			raw := make(json.RawMessage, len(hexLine))
+			copy(raw, hexLine)
+
+			if matchedCount >= opts.Offset && len(events) < opts.Limit {
+				events = append(events, Event{
+					Type:      "error",
+					Line:      lineNum,
+					Raw:       raw,
+				})
+			}
+			matchedCount++
+			continue
+		}
 
 		var base EventWithMessage
 		if err := json.Unmarshal(line, &base); err != nil {
