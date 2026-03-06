@@ -546,7 +546,7 @@
       "Verify text uses text-slate-100",
       "Verify accent colors use text-blue-400"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -590,7 +590,7 @@
       "Verify skeletons match the structure of event cards",
       "Verify skeletons are replaced with actual content when loaded"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",

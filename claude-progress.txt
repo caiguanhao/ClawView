@@ -43,3 +43,8 @@
 - Implemented: Configuration files and setup features
 - Files changed: backend/config.example.yaml, frontend/.env.example
 - Notes: Added example config files. Backend already supports env vars (JSONL_DIR, PORT, HOST, CORS_ORIGIN) and config.yaml. Frontend supports VITE_API_URL. Both build successfully. Marked features 73-84 (setup) as passing. 60 features done, 24 remaining.
+
+## 2026-03-06T13:30:00Z
+- Implemented: Dark mode toggle and loading skeletons
+- Files changed: frontend/src/components/DarkModeToggle.tsx, frontend/src/components/LoadingSkeleton.tsx, frontend/src/components/Header.tsx, frontend/src/pages/SessionView.tsx
+- Notes: Added dark mode toggle with localStorage persistence and system preference detection. Added animated loading skeletons for better UX. Marked features 52, 56 as passing. 69 features done, 15 remaining.
