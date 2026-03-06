@@ -10,6 +10,7 @@ import (
 
 	"github.com/clawview/backend/internal/config"
 	"github.com/clawview/backend/internal/export"
+	"github.com/clawview/backend/internal/middleware"
 	"github.com/clawview/backend/internal/parser"
 	"github.com/gin-gonic/gin"
 )
@@ -19,8 +20,14 @@ func RegisterRoutes(r *gin.Engine, cfg *config.Config) {
 	{
 		api.GET("/health", healthHandler)
 		api.GET("/config", configHandler(cfg))
-		api.GET("/session/:sessionId", sessionHandler(cfg))
-		api.GET("/session/:sessionId/export", exportHandler(cfg))
+
+		// Apply rate limiting: 100 requests per minute for session endpoint
+		sessionRL := middleware.RateLimit(100, time.Minute)
+		api.GET("/session/:sessionId", sessionRL, sessionHandler(cfg))
+
+		// Apply stricter rate limiting: 10 requests per minute for export endpoint
+		exportRL := middleware.RateLimit(10, time.Minute)
+		api.GET("/session/:sessionId/export", exportRL, exportHandler(cfg))
 	}
 }
 
