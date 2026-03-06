@@ -7,7 +7,7 @@
       "Verify response is 200 with JSON object",
       "Verify response contains jsonlDir, maxFileSize, and pageSize fields"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "api",
@@ -183,7 +183,7 @@
       "Verify response is 200",
       "Verify response contains status=ok and version fields"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

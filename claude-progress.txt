@@ -2,3 +2,9 @@
 # Project: ClawView - OpenClaw Session Viewer
 # Created: 2026-03-06T14:44:00Z
 # ---
+
+## 2026-03-06T08:30:00Z
+- Implemented: GET /api/config returns server configuration
+- Implemented: GET /api/health returns health status
+- Files changed: backend/cmd/server/main.go, backend/internal/api/routes_test.go
+- Notes: Fixed unused import in main.go. Both endpoints were already scaffolded, added tests to verify.
