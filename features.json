@@ -653,7 +653,7 @@
       "Verify more events are loaded automatically",
       "Verify loading indicator is shown while fetching"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",
@@ -707,7 +707,7 @@
       "Verify browser downloads the PDF file",
       "Verify filename includes session ID and timestamp"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ux",

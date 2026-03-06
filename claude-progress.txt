@@ -68,3 +68,8 @@
 - Implemented: Toast notifications and network error retry
 - Files changed: frontend/src/components/Toast.tsx, frontend/src/components/ToastContainer.tsx, frontend/src/components/EventCard.tsx, frontend/src/pages/SessionView.tsx, frontend/src/App.tsx, frontend/tailwind.config.js
 - Notes: Added toast notification system with success/error/info types. Auto-dismiss after 3 seconds with slide-up animation. Network errors show retry button. Copy button shows toast feedback. Marked features 57, 58 as passing. 79 features done, 5 remaining.
+
+## 2026-03-07T01:00:00Z
+- Implemented: Lazy loading and PDF export button
+- Files changed: frontend/src/pages/SessionView.tsx
+- Notes: Added infinite scroll with automatic loading when near bottom. Loading indicator shows while fetching more events. Export button in session header downloads PDF with filters applied. Marked features 62, 67 as passing. 81 features done, 3 remaining.
