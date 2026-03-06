@@ -393,7 +393,7 @@
       "Send search query with 1001 characters",
       "Verify request is rejected or query is truncated to 1000 characters"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -404,7 +404,7 @@
       "Send request with SQL injection attempt in timestamp",
       "Verify request is rejected or sanitized"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -415,7 +415,7 @@
       "Send request with limit=5000",
       "Verify request is rejected or capped at max limit (1000)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "security",
@@ -444,7 +444,7 @@
       "Send request from trusted origin",
       "Verify request is allowed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
