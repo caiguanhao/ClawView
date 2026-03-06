@@ -1,0 +1,883 @@
+[
+  {
+    "category": "api",
+    "description": "GET /api/config returns server configuration",
+    "steps": [
+      "Send GET request to /api/config",
+      "Verify response is 200 with JSON object",
+      "Verify response contains jsonlDir, maxFileSize, and pageSize fields"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns session metadata and events",
+    "steps": [
+      "Send GET request to /api/session/abc123",
+      "Verify response is 200 with JSON object",
+      "Verify response contains sessionId, filePath, fileSize, totalLines, events, hasMore, nextOffset fields",
+      "Verify events is an array"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports offset parameter for pagination",
+    "steps": [
+      "Send GET request to /api/session/abc123?offset=100",
+      "Verify response is 200",
+      "Verify events array starts from offset 100",
+      "Verify nextOffset reflects the new position"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports limit parameter for page size",
+    "steps": [
+      "Send GET request to /api/session/abc123?limit=50",
+      "Verify response is 200",
+      "Verify events array contains at most 50 items"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports eventType filter",
+    "steps": [
+      "Send GET request to /api/session/abc123?eventType=message",
+      "Verify response is 200",
+      "Verify all events in response have type=message"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports toolName filter",
+    "steps": [
+      "Send GET request to /api/session/abc123?toolName=read",
+      "Verify response is 200",
+      "Verify all tool-related events have toolName=read"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports search parameter for full-text search",
+    "steps": [
+      "Send GET request to /api/session/abc123?search=test",
+      "Verify response is 200",
+      "Verify all returned events contain the search term 'test' in their content"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports startTime filter",
+    "steps": [
+      "Send GET request to /api/session/abc123?startTime=2026-03-06T00:00:00Z",
+      "Verify response is 200",
+      "Verify all events have timestamp >= startTime"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports endTime filter",
+    "steps": [
+      "Send GET request to /api/session/abc123?endTime=2026-03-06T23:59:59Z",
+      "Verify response is 200",
+      "Verify all events have timestamp <= endTime"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId supports combined filters with AND logic",
+    "steps": [
+      "Send GET request to /api/session/abc123?eventType=message&search=test&startTime=2026-03-06T00:00:00Z",
+      "Verify response is 200",
+      "Verify all events match all filter criteria"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns 404 when session not found",
+    "steps": [
+      "Send GET request to /api/session/nonexistent",
+      "Verify response is 404",
+      "Verify response contains error message and sessionId"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns 400 for invalid session ID",
+    "steps": [
+      "Send GET request to /api/session/../../etc/passwd",
+      "Verify response is 400",
+      "Verify response contains error message about invalid session ID"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns 400 for invalid JSONL",
+    "steps": [
+      "Create a session file with malformed JSON on line 5",
+      "Send GET request to /api/session/{sessionId}",
+      "Verify response is 400",
+      "Verify response contains error message with line number 5"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns 413 when file exceeds max size",
+    "steps": [
+      "Create a session file larger than MAX_FILE_SIZE",
+      "Send GET request to /api/session/{sessionId}",
+      "Verify response is 413",
+      "Verify response contains error message with file size and max size"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId returns 403 for permission denied",
+    "steps": [
+      "Create a session file with no read permissions",
+      "Send GET request to /api/session/{sessionId}",
+      "Verify response is 403",
+      "Verify response contains error message about permission denied"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId/export returns PDF file",
+    "steps": [
+      "Send GET request to /api/session/abc123/export",
+      "Verify response is 200",
+      "Verify Content-Type header is application/pdf",
+      "Verify response body is a valid PDF file"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId/export supports same filters as session endpoint",
+    "steps": [
+      "Send GET request to /api/session/abc123/export?eventType=message&search=test",
+      "Verify response is 200",
+      "Verify PDF contains only filtered events"
+    ],
+    "passes": false
+  },
+  {
+    "category": "api",
+    "description": "GET /api/health returns health status",
+    "steps": [
+      "Send GET request to /api/health",
+      "Verify response is 200",
+      "Verify response contains status=ok and version fields"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles session header correctly",
+    "steps": [
+      "Parse a JSONL file with session header on line 1",
+      "Verify session header is extracted with type, version, id, timestamp, cwd fields",
+      "Verify session metadata is available to the application"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles user message events",
+    "steps": [
+      "Parse a JSONL file with user message events",
+      "Verify message events have type=message, role=user",
+      "Verify content array is parsed correctly with text blocks"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles assistant message events with tool calls",
+    "steps": [
+      "Parse a JSONL file with assistant messages containing tool calls",
+      "Verify message events have type=message, role=assistant",
+      "Verify content array contains toolCall blocks with id, name, arguments",
+      "Verify usage and cost information is parsed"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles tool result events",
+    "steps": [
+      "Parse a JSONL file with tool result events",
+      "Verify message events have type=message, role=toolResult",
+      "Verify toolCallId and toolName are present",
+      "Verify isError flag is parsed correctly"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles custom events",
+    "steps": [
+      "Parse a JSONL file with custom events",
+      "Verify events have type=custom and customType field",
+      "Verify data object is parsed correctly"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles thinking_level_change events",
+    "steps": [
+      "Parse a JSONL file with thinking_level_change events",
+      "Verify events have type=thinking_level_change",
+      "Verify thinkingLevel field is present"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "JSONL parser handles all other event types",
+    "steps": [
+      "Parse a JSONL file with various event types (auto_compaction_start, session_start, agent_start, etc.)",
+      "Verify all event types are parsed without errors",
+      "Verify type field is preserved for all events"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Streaming parser handles large files efficiently",
+    "steps": [
+      "Load a JSONL file larger than 100MB",
+      "Verify file is streamed and not loaded entirely into memory",
+      "Verify events are returned incrementally",
+      "Verify memory usage stays within acceptable limits"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Event type filter works correctly",
+    "steps": [
+      "Apply eventType=message filter",
+      "Verify only message events are returned",
+      "Apply eventType=custom filter",
+      "Verify only custom events are returned"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Tool name filter works correctly",
+    "steps": [
+      "Apply toolName=read filter",
+      "Verify only events related to read tool are returned",
+      "Verify both tool calls and tool results are included"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Full-text search works across message content",
+    "steps": [
+      "Apply search=test query",
+      "Verify events containing 'test' in text content are returned",
+      "Verify search is case-insensitive",
+      "Verify search works in nested JSON fields"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Time range filter works correctly",
+    "steps": [
+      "Apply startTime and endTime filters",
+      "Verify only events within the time range are returned",
+      "Verify boundary conditions (events exactly at startTime/endTime)"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Combined filters use AND logic",
+    "steps": [
+      "Apply multiple filters (eventType, search, timeRange)",
+      "Verify only events matching ALL criteria are returned",
+      "Verify no events matching only some criteria are included"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Pagination works correctly with offset and limit",
+    "steps": [
+      "Request first page with offset=0, limit=100",
+      "Verify 100 events are returned",
+      "Request second page with offset=100, limit=100",
+      "Verify next 100 events are returned",
+      "Verify no overlap between pages"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "PDF export preserves syntax highlighting",
+    "steps": [
+      "Export session to PDF",
+      "Open PDF and verify JSON content has color-coded syntax",
+      "Verify code blocks are formatted correctly"
+    ],
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "PDF export preserves structure and formatting",
+    "steps": [
+      "Export session to PDF",
+      "Verify event cards are clearly separated",
+      "Verify timestamps and line numbers are visible",
+      "Verify JSON trees are properly indented"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Session ID validation prevents path traversal",
+    "steps": [
+      "Attempt to access session with ID ../../etc/passwd",
+      "Verify request is rejected with 400 error",
+      "Attempt to access session with ID ../../../root/.ssh/id_rsa",
+      "Verify request is rejected with 400 error"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Session ID validation enforces regex pattern",
+    "steps": [
+      "Attempt to access session with invalid characters (!@#$%)",
+      "Verify request is rejected with 400 error",
+      "Attempt to access session with ID longer than 128 characters",
+      "Verify request is rejected with 400 error"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "File path resolution stays within JSONL_DIR",
+    "steps": [
+      "Configure JSONL_DIR=/opt/sessions",
+      "Attempt to access file outside JSONL_DIR using various techniques",
+      "Verify all attempts are rejected",
+      "Verify only files within JSONL_DIR can be accessed"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Search query length is limited",
+    "steps": [
+      "Send search query with 1001 characters",
+      "Verify request is rejected or query is truncated to 1000 characters"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Timestamp format validation prevents injection",
+    "steps": [
+      "Send request with malformed timestamp",
+      "Verify request is rejected with 400 error",
+      "Send request with SQL injection attempt in timestamp",
+      "Verify request is rejected or sanitized"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Offset and limit parameters are bounded",
+    "steps": [
+      "Send request with offset=2000000",
+      "Verify request is rejected or capped at max offset (1000000)",
+      "Send request with limit=5000",
+      "Verify request is rejected or capped at max limit (1000)"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Rate limiting prevents abuse on API endpoints",
+    "steps": [
+      "Send 101 requests to /api/session/:sessionId within 1 minute",
+      "Verify 101st request is rejected with 429 Too Many Requests"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "Export endpoint has stricter rate limiting",
+    "steps": [
+      "Send 11 requests to /api/session/:sessionId/export within 1 minute",
+      "Verify 11th request is rejected with 429 Too Many Requests"
+    ],
+    "passes": false
+  },
+  {
+    "category": "security",
+    "description": "CORS is configured correctly for production",
+    "steps": [
+      "In production mode, send request from untrusted origin",
+      "Verify request is blocked by CORS policy",
+      "Send request from trusted origin",
+      "Verify request is allowed"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Header displays app title and session ID input",
+    "steps": [
+      "Load the application",
+      "Verify header contains 'ClawView' title",
+      "Verify session ID input field is visible",
+      "Verify filter controls are visible in header"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Event cards display with proper structure",
+    "steps": [
+      "Load a session with events",
+      "Verify each event is displayed as a card",
+      "Verify each card shows event type badge, timestamp, line number",
+      "Verify each card has expandable JSON tree and copy button"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "JSON tree view is collapsible and expandable",
+    "steps": [
+      "Load a session with complex JSON events",
+      "Click to expand a JSON tree",
+      "Verify nested objects are revealed",
+      "Click to collapse the tree",
+      "Verify nested objects are hidden"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Syntax highlighting is applied to JSON content",
+    "steps": [
+      "Load a session with JSON events",
+      "Verify JSON keys are colored differently from values",
+      "Verify strings, numbers, booleans have distinct colors",
+      "Verify syntax highlighting follows the color scheme"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Line numbers are displayed for each event",
+    "steps": [
+      "Load a session",
+      "Verify each event card shows its JSONL line number",
+      "Verify line numbers correspond to actual file line numbers"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Copy button copies event content to clipboard",
+    "steps": [
+      "Click copy button on an event card",
+      "Verify content is copied to clipboard",
+      "Verify toast notification shows success message"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Event type badges use distinct colors",
+    "steps": [
+      "Load a session with various event types",
+      "Verify message events have one badge color",
+      "Verify custom events have a different badge color",
+      "Verify all event types have visually distinct badges"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Color scheme follows Tailwind design",
+    "steps": [
+      "Inspect application styles",
+      "Verify background uses bg-slate-50 (light mode)",
+      "Verify cards use bg-white (light mode)",
+      "Verify borders use border-slate-200 (light mode)",
+      "Verify text uses text-slate-900 (light mode)",
+      "Verify accent colors use text-blue-600 (light mode)"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Dark mode color scheme is applied correctly",
+    "steps": [
+      "Switch to dark mode",
+      "Verify background uses bg-slate-900",
+      "Verify cards use bg-slate-800",
+      "Verify borders use border-slate-700",
+      "Verify text uses text-slate-100",
+      "Verify accent colors use text-blue-400"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Desktop layout shows full layout with sidebar filters",
+    "steps": [
+      "Open application on desktop viewport (>1024px)",
+      "Verify sidebar with filters is visible on the left or right",
+      "Verify main content area shows event list",
+      "Verify layout is not stacked"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Tablet layout shows stacked layout with collapsible filters",
+    "steps": [
+      "Open application on tablet viewport (768-1024px)",
+      "Verify layout is stacked vertically",
+      "Verify filters are in a collapsible section",
+      "Verify main content is below filters"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Mobile layout shows single column with bottom sheet filters",
+    "steps": [
+      "Open application on mobile viewport (<768px)",
+      "Verify layout is single column",
+      "Verify filters are in a bottom sheet or drawer",
+      "Verify filter button opens the bottom sheet"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Loading skeletons are shown during data fetch",
+    "steps": [
+      "Load a session",
+      "Verify skeleton placeholders are shown while loading",
+      "Verify skeletons match the structure of event cards",
+      "Verify skeletons are replaced with actual content when loaded"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Empty state is shown when no events found",
+    "steps": [
+      "Load a session with no events or apply filters that match nothing",
+      "Verify empty state message is displayed",
+      "Verify message says 'No events in this session' or similar"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Error messages are displayed in toast notifications",
+    "steps": [
+      "Trigger an error (e.g., session not found)",
+      "Verify toast notification appears with error message",
+      "Verify toast auto-dismisses after a few seconds"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Network error shows retry button",
+    "steps": [
+      "Simulate network error",
+      "Verify error message is displayed",
+      "Verify retry button is shown",
+      "Click retry button and verify request is retried"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "URL-based routing allows direct session access",
+    "steps": [
+      "Navigate to /session/abc123",
+      "Verify session abc123 is loaded automatically",
+      "Verify URL updates when session ID is entered manually"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Manual session ID input loads session",
+    "steps": [
+      "Enter session ID in input field",
+      "Press Enter or click load button",
+      "Verify session is loaded",
+      "Verify URL updates to /session/{sessionId}"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Lazy loading loads events as user scrolls",
+    "steps": [
+      "Load a session with many events",
+      "Scroll to bottom of event list",
+      "Verify more events are loaded automatically",
+      "Verify loading indicator is shown while fetching"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Time range filter allows selecting start and end dates",
+    "steps": [
+      "Open time range filter",
+      "Select start date and time",
+      "Select end date and time",
+      "Verify events are filtered to the selected range"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Event type filter allows selecting event types",
+    "steps": [
+      "Open event type filter dropdown",
+      "Select 'message' event type",
+      "Verify only message events are shown",
+      "Select multiple event types",
+      "Verify events of all selected types are shown"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Tool name filter allows selecting tool names",
+    "steps": [
+      "Open tool name filter dropdown",
+      "Select 'read' tool",
+      "Verify only events related to read tool are shown"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Text search filters events in real-time",
+    "steps": [
+      "Type search query in search box",
+      "Verify events are filtered as you type",
+      "Verify matching text is highlighted in results"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Export button generates and downloads PDF",
+    "steps": [
+      "Click export button",
+      "Verify PDF is generated",
+      "Verify browser downloads the PDF file",
+      "Verify filename includes session ID and timestamp"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Copy button shows success feedback",
+    "steps": [
+      "Click copy button on an event",
+      "Verify toast notification shows 'Copied to clipboard'",
+      "Verify button icon changes briefly to indicate success"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Very long lines are truncated with expand button",
+    "steps": [
+      "Load a session with events containing very long lines (>10MB)",
+      "Verify long content is truncated",
+      "Verify 'View full content' button is shown",
+      "Click button and verify full content is displayed"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Non-UTF8 content is handled gracefully",
+    "steps": [
+      "Load a session with non-UTF8 content",
+      "Verify content is displayed as hex or with encoding error message",
+      "Verify application does not crash"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Malformed timestamps are displayed as raw values",
+    "steps": [
+      "Load a session with malformed timestamp",
+      "Verify timestamp is displayed as-is without crashing",
+      "Verify event is still shown in the list"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ux",
+    "description": "Missing required fields show placeholder values",
+    "steps": [
+      "Load a session with events missing required fields",
+      "Verify missing fields show 'N/A' or similar placeholder",
+      "Verify event card is still rendered"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend reads JSONL_DIR from environment variable",
+    "steps": [
+      "Set JSONL_DIR=/custom/path in environment",
+      "Start backend server",
+      "Verify server reads sessions from /custom/path"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend uses default port 8080 when PORT not set",
+    "steps": [
+      "Start backend without PORT environment variable",
+      "Verify server listens on port 8080"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend uses custom port when PORT is set",
+    "steps": [
+      "Set PORT=9000 in environment",
+      "Start backend server",
+      "Verify server listens on port 9000"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend reads configuration from config.yaml",
+    "steps": [
+      "Create config.yaml with custom settings",
+      "Start backend server",
+      "Verify server uses settings from config.yaml"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Frontend reads API URL from VITE_API_URL",
+    "steps": [
+      "Set VITE_API_URL=http://localhost:9000 in .env",
+      "Build frontend",
+      "Verify frontend makes requests to http://localhost:9000"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Frontend build produces static files in dist/",
+    "steps": [
+      "Run npm run build in frontend directory",
+      "Verify dist/ directory is created",
+      "Verify dist/ contains index.html and assets/"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend build produces executable binary",
+    "steps": [
+      "Run go build -o clawview in backend directory",
+      "Verify clawview binary is created",
+      "Verify binary is executable"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "Backend serves frontend static files",
+    "steps": [
+      "Place frontend build in backend/static/",
+      "Start backend server",
+      "Navigate to http://localhost:8080/",
+      "Verify frontend application loads"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "CORS is enabled for development",
+    "steps": [
+      "Start backend in development mode",
+      "Make request from different origin",
+      "Verify CORS headers allow the request"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "README.md contains installation instructions",
+    "steps": [
+      "Read README.md",
+      "Verify it contains installation steps for frontend and backend",
+      "Verify it contains configuration instructions"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": "config.example.yaml provides sample configuration",
+    "steps": [
+      "Check for config.example.yaml file",
+      "Verify it contains all configuration options with comments",
+      "Verify it can be copied to config.yaml and used"
+    ],
+    "passes": false
+  },
+  {
+    "category": "setup",
+    "description": ".env.example provides sample environment variables",
+    "steps": [
+      "Check for .env.example file",
+      "Verify it contains all required environment variables",
+      "Verify it can be copied to .env and used"
+    ],
+    "passes": false
+  }
+]
