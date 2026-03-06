@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import Header from '../components/Header'
 import EventCard from '../components/EventCard'
+import LoadingSkeleton from '../components/LoadingSkeleton'
 
 interface SessionData {
   sessionId: string
@@ -63,9 +64,7 @@ export default function SessionView() {
         )}
 
         {loading && (
-          <div className="text-center py-12">
-            <p className="text-slate-600 dark:text-slate-400">Loading...</p>
-          </div>
+          <LoadingSkeleton />
         )}
 
         {error && (

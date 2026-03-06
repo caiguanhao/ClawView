@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
+import DarkModeToggle from './DarkModeToggle'
 
 interface HeaderProps {
   sessionId?: string
@@ -37,6 +38,8 @@ export default function Header({ sessionId }: HeaderProps) {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
           </form>
+
+          <DarkModeToggle />
         </div>
       </div>
     </header>
