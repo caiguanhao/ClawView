@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"os"
 
 	"github.com/clawview/backend/internal/api"
 	"github.com/clawview/backend/internal/config"
