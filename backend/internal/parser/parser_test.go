@@ -213,6 +213,9 @@ func TestMalformedLines(t *testing.T) {
 	if len(info.Events) != 2 {
 		t.Errorf("expected 2 events (malformed skipped), got %d", len(info.Events))
 	}
+	if len(info.MalformedLines) != 1 || info.MalformedLines[0] != 2 {
+		t.Errorf("expected malformed line at line 2, got %v", info.MalformedLines)
+	}
 }
 
 func TestValidateSessionID(t *testing.T) {

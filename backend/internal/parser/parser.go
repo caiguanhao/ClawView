@@ -47,10 +47,11 @@ type SessionInfo struct {
 	SessionID  string  `json:"sessionId"`
 	FilePath   string  `json:"filePath"`
 	FileSize   int64   `json:"fileSize"`
-	TotalLines int     `json:"totalLines"`
-	Events     []Event `json:"events"`
-	HasMore    bool    `json:"hasMore"`
-	NextOffset int     `json:"nextOffset"`
+	TotalLines    int            `json:"totalLines"`
+	Events        []Event        `json:"events"`
+	HasMore       bool           `json:"hasMore"`
+	NextOffset    int            `json:"nextOffset"`
+	MalformedLines []int         `json:"malformedLines,omitempty"`
 }
 
 type FilterOptions struct {
@@ -87,6 +88,7 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 	scanner.Buffer(make([]byte, 0, 64*1024), 10*1024*1024) // up to 10MB per line
 
 	var events []Event
+	var malformedLines []int
 	totalLines := 0
 	matchedCount := 0
 	lineNum := 0
@@ -114,7 +116,8 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 
 		var base EventWithMessage
 		if err := json.Unmarshal(line, &base); err != nil {
-			continue // skip malformed lines
+			malformedLines = append(malformedLines, lineNum)
+			continue
 		}
 
 		if !matchesFilter(&base, opts, startTime, endTime) {
@@ -148,13 +151,14 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 	nextOffset := opts.Offset + len(events)
 
 	return &SessionInfo{
-		SessionID:  "",
-		FilePath:   filePath,
-		FileSize:   fileSize,
-		TotalLines: totalLines,
-		Events:     events,
-		HasMore:    hasMore,
-		NextOffset: nextOffset,
+		SessionID:      "",
+		FilePath:       filePath,
+		FileSize:       fileSize,
+		TotalLines:     totalLines,
+		Events:         events,
+		HasMore:        hasMore,
+		NextOffset:     nextOffset,
+		MalformedLines: malformedLines,
 	}, nil
 }
 

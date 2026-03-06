@@ -1,0 +1,5 @@
+{"type":"session","version":3,"id":"test-session","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}
+{"type":"message","id":"m1","parentId":null,"timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":[{"type":"text","text":"hello world"}]}}
+{"type":"message","id":"m2","parentId":"m1","timestamp":"2026-03-06T06:02:00Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"t1","name":"read","arguments":{"file_path":"/tmp/test.txt"}}],"api":"anthropic-messages","provider":"claude","model":"claude-opus-4-6","usage":{"input":100,"output":50},"stopReason":"tool_use"}}
+{"type":"message","id":"m3","parentId":"m2","timestamp":"2026-03-06T06:02:01Z","message":{"role":"toolResult","toolCallId":"t1","toolName":"read","content":[{"type":"text","text":"file contents here"}],"isError":false}}
+{"type":"message","id":"m4","parentId":"m3","timestamp":"2026-03-06T06:03:00Z","message":{"role":"assistant","content":[{"type":"text","text":"I read the file for you."}],"api":"anthropic-messages","provider":"claude","model":"claude-opus-4-6","usage":{"input":200,"output":30},"stopReason":"stop"}}
