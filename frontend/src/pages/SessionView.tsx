@@ -1,9 +1,11 @@
 import { useParams } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Header from '../components/Header'
 import EventCard from '../components/EventCard'
 import LoadingSkeleton from '../components/LoadingSkeleton'
+import NotificationBar from '../components/NotificationBar'
 import { useToast } from '../components/ToastContainer'
+import { useSSE } from '../hooks/useSSE'
 
 interface SessionData {
   sessionId: string
@@ -22,6 +24,14 @@ export default function SessionView() {
   const [error, setError] = useState<string | null>(null)
   const [isNetworkError, setIsNetworkError] = useState(false)
   const { showToast } = useToast()
+
+  const lastOffset = data ? data.totalLines : 0
+
+  const { connectionState, newEventCount, loadNewEvents } = useSSE({
+    sessionId,
+    lastOffset,
+    enabled: !!sessionId && !loading && !error,
+  })
 
   const fetchSession = async (offset = 0, append = false) => {
     if (append) {
@@ -77,6 +87,19 @@ export default function SessionView() {
     }
   }
 
+  const handleLoadNewEvents = useCallback(() => {
+    if (data) {
+      fetchSession(data.totalLines, true)
+    }
+    loadNewEvents()
+  }, [data, loadNewEvents])
+
+  const handleReconnect = useCallback(() => {
+    if (sessionId) {
+      fetchSession()
+    }
+  }, [sessionId])
+
   useEffect(() => {
     const handleScroll = () => {
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500) {
@@ -99,7 +122,7 @@ export default function SessionView() {
   }, [sessionId])
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-12">
       <Header sessionId={sessionId} />
 
       <div className="container mx-auto px-4 py-6">
@@ -177,6 +200,15 @@ export default function SessionView() {
           </div>
         )}
       </div>
+
+      {sessionId && data && !loading && !error && (
+        <NotificationBar
+          connectionState={connectionState}
+          newEventCount={newEventCount}
+          onLoadNew={handleLoadNewEvents}
+          onReconnect={handleReconnect}
+        />
+      )}
     </div>
   )
 }
