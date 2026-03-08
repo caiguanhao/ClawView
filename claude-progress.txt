@@ -116,3 +116,10 @@
 - Files changed: frontend/src/utils/contentExtractor.ts, frontend/src/components/EventCard.tsx
 - Notes: Updated contentExtractor to return structured toolCalls array. EventCard renders tool name in orange badge, argument keys in grey badges with values. Tool results no longer truncated - full markdown rendering. Also marked assistant role badge, assistant markdown, and tool result badge features as passing (they were already implemented). All 106/106 features now passing.
 
+## 2026-03-09T01:15:00Z
+- Implemented: Real-time updates with SSE (features 107-131)
+- Files changed:
+  - Backend: config/config.go, watcher/watcher.go, api/routes.go, api/routes_test.go, parser/parser_test.go
+  - Frontend: hooks/useSSE.ts, components/NotificationBar.tsx, pages/SessionView.tsx
+- Notes: Added fsnotify-based file watcher with hub for shared watchers. Implemented GET /api/session/:sessionId/check for polling fallback and GET /api/session/:sessionId/watch for SSE real-time updates. Added realtime config (SSE_ENABLED, SSE_PING_INTERVAL, POLL_INTERVAL). Frontend has useSSE hook with auto-reconnect and exponential backoff, NotificationBar with 3 states (connected idle, new events available, disconnected). Fixed pre-existing test failures from removed filter/export features. All 131/131 features now passing (100%).
+
