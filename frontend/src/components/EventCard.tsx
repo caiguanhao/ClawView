@@ -134,6 +134,37 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
           </div>
         )}
 
+        {/* Tool calls with badges */}
+        {content.toolCalls && content.toolCalls.length > 0 && (
+          <div className="mt-2 space-y-2">
+            {content.toolCalls.map((tc, i) => (
+              <div key={i} className="flex flex-col gap-1">
+                <div>
+                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+                    {tc.name}
+                  </span>
+                </div>
+                {Object.keys(tc.arguments).length > 0 && (
+                  <div className="ml-4 space-y-1">
+                    {Object.entries(tc.arguments).map(([key, value]) => (
+                      <div key={key} className="flex items-start gap-2 text-sm">
+                        <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200 shrink-0">
+                          {key}
+                        </span>
+                        <span className="text-slate-600 dark:text-slate-400 break-all font-mono text-xs">
+                          {typeof value === 'string'
+                            ? value.length > 200 ? value.substring(0, 200) + '...' : value
+                            : JSON.stringify(value)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         {isTruncated && (
           <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
             <button

@@ -2,9 +2,15 @@
  * Extracts concise, human-readable content from JSONL session events.
  */
 
+export interface ToolCallInfo {
+  name: string
+  arguments: Record<string, any>
+}
+
 export interface ExtractedContent {
   label: string
   text: string
+  toolCalls?: ToolCallInfo[]
 }
 
 export function extractContent(event: any): ExtractedContent {
@@ -75,22 +81,30 @@ function extractMessageContent(event: any): ExtractedContent {
     const textBlocks = content.filter((c: any) => c.type === 'text')
     const toolCalls = content.filter((c: any) => c.type === 'toolCall')
 
+    const textContent = textBlocks.map((b: any) => b.text || '').join('\n')
+
     if (toolCalls.length > 0) {
-      const summaries = toolCalls.map((tc: any) => formatToolCall(tc))
-      return { label: 'Assistant (tool call)', text: summaries.join('\n') }
+      const toolCallInfos: ToolCallInfo[] = toolCalls.map((tc: any) => ({
+        name: tc.name || 'unknown',
+        arguments: tc.arguments || {},
+      }))
+      return {
+        label: 'Assistant',
+        text: textContent,
+        toolCalls: toolCallInfos,
+      }
     }
 
     return {
       label: 'Assistant',
-      text: textBlocks.map((b: any) => b.text || '').join('\n'),
+      text: textContent,
     }
   }
 
   if (role === 'toolResult') {
     const toolName = msg.toolName || 'unknown'
     const texts = extractTextBlocks(msg.content)
-    const truncated = texts.length > 500 ? texts.substring(0, 500) + '...' : texts
-    return { label: `Tool Result: ${toolName}`, text: truncated }
+    return { label: `Tool Result: ${toolName}`, text: texts }
   }
 
   return { label: `Message (${role || 'unknown'})`, text: '' }
@@ -102,41 +116,4 @@ function extractTextBlocks(content: any): string {
     .filter((c: any) => c.type === 'text')
     .map((c: any) => c.text || '')
     .join('\n')
-}
-
-function formatToolCall(tc: any): string {
-  const name = tc.name || 'unknown'
-  const args = tc.arguments || {}
-
-  // Show brief argument summary based on common tool patterns
-  if (name.toLowerCase() === 'bash' && args.command) {
-    return `Bash: \`${truncate(args.command, 80)}\``
-  }
-  if (name.toLowerCase() === 'read' && args.file_path) {
-    return `Read: \`${args.file_path}\``
-  }
-  if (name.toLowerCase() === 'edit' && args.file_path) {
-    return `Edit: \`${args.file_path}\``
-  }
-  if (name.toLowerCase() === 'write' && args.file_path) {
-    return `Write: \`${args.file_path}\``
-  }
-  if (name.toLowerCase() === 'grep' && args.pattern) {
-    return `Grep: \`${truncate(args.pattern, 60)}\``
-  }
-  if (name.toLowerCase() === 'glob' && args.pattern) {
-    return `Glob: \`${truncate(args.pattern, 60)}\``
-  }
-
-  // Generic: show first string argument value
-  const firstArg = Object.values(args).find((v) => typeof v === 'string')
-  if (firstArg) {
-    return `${name}: \`${truncate(firstArg as string, 60)}\``
-  }
-
-  return name
-}
-
-function truncate(s: string, max: number): string {
-  return s.length > max ? s.substring(0, max) + '...' : s
 }
