@@ -98,7 +98,8 @@ export default function SessionView() {
     if (sessionId) {
       fetchSession()
     }
-  }, [sessionId])
+    loadNewEvents()
+  }, [sessionId, loadNewEvents])
 
   useEffect(() => {
     const handleScroll = () => {

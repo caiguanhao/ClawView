@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { X, Copy, Check } from 'lucide-react'
 import { useToast } from './ToastContainer'
 
@@ -27,6 +27,14 @@ export default function DetailsModal({ event, onClose }: DetailsModalProps) {
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onClose()
   }
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
 
   return (
     <div
@@ -65,7 +73,7 @@ export default function DetailsModal({ event, onClose }: DetailsModalProps) {
           </div>
         </div>
         <div className="flex-1 overflow-auto p-4">
-          <pre className="text-sm font-mono whitespace-pre-wrap break-words select-all">
+          <pre className="text-sm font-mono whitespace-pre-wrap break-words">
             <SyntaxHighlightedJson json={jsonString} />
           </pre>
         </div>

@@ -244,6 +244,12 @@ func watchHandler(cfg *config.Config) gin.HandlerFunc {
 		c.Header("Connection", "keep-alive")
 		c.Header("X-Accel-Buffering", "no")
 
+		// Send initial ping immediately to establish connection
+		c.SSEvent("ping", gin.H{
+			"timestamp": time.Now().UTC().Format(time.RFC3339),
+		})
+		c.Writer.Flush()
+
 		pingInterval := time.Duration(cfg.Realtime.SSEPingInterval) * time.Millisecond
 		pingTicker := time.NewTicker(pingInterval)
 		defer pingTicker.Stop()

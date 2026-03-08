@@ -159,7 +159,7 @@ export function useSSE({
     }
 
     return cleanup
-  }, [sessionId, enabled, sseEnabled, connectSSE, startPolling, cleanup])
+  }, [sessionId, enabled, sseEnabled, lastOffset, connectSSE, startPolling, cleanup])
 
   return { connectionState, newEventCount, loadNewEvents }
 }
