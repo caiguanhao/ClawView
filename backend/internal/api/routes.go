@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/clawview/backend/internal/config"
-	"github.com/clawview/backend/internal/export"
 	"github.com/clawview/backend/internal/middleware"
 	"github.com/clawview/backend/internal/parser"
 	"github.com/gin-gonic/gin"
@@ -24,10 +23,6 @@ func RegisterRoutes(r *gin.Engine, cfg *config.Config) {
 		// Apply rate limiting: 100 requests per minute for session endpoint
 		sessionRL := middleware.RateLimit(100, time.Minute)
 		api.GET("/session/:sessionId", sessionRL, sessionHandler(cfg))
-
-		// Apply stricter rate limiting: 10 requests per minute for export endpoint
-		exportRL := middleware.RateLimit(10, time.Minute)
-		api.GET("/session/:sessionId/export", exportRL, exportHandler(cfg))
 	}
 }
 
@@ -134,84 +129,6 @@ func sessionHandler(cfg *config.Config) gin.HandlerFunc {
 
 		info.SessionID = sessionID
 		c.JSON(http.StatusOK, info)
-	}
-}
-
-func exportHandler(cfg *config.Config) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		sessionID := c.Param("sessionId")
-
-		if err := parser.ValidateSessionID(sessionID); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":     "invalid session ID",
-				"sessionId": sessionID,
-			})
-			return
-		}
-
-		filePath, err := resolveSessionFile(cfg, sessionID)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{
-				"error":     "session not found",
-				"sessionId": sessionID,
-			})
-			return
-		}
-
-		// Check file permissions and size (same as session handler)
-		stat, err := os.Stat(filePath)
-		if err != nil {
-			if os.IsPermission(err) {
-				c.JSON(http.StatusForbidden, gin.H{
-					"error":     "permission denied",
-					"sessionId": sessionID,
-				})
-				return
-			}
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error":     "failed to read session file",
-				"sessionId": sessionID,
-			})
-			return
-		}
-
-		if stat.Size() > cfg.Limits.MaxFileSize {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{
-				"error":       "file too large",
-				"sessionId":   sessionID,
-				"fileSize":    stat.Size(),
-				"maxFileSize": cfg.Limits.MaxFileSize,
-			})
-			return
-		}
-
-		// Parse with pagination only
-		opts := parser.FilterOptions{
-			Offset: 0, // Export all events
-			Limit:  cfg.Limits.MaxSearchResults,
-		}
-
-		info, err := parser.ParseSessionFile(filePath, opts)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":     fmt.Sprintf("failed to parse session: %v", err),
-				"sessionId": sessionID,
-			})
-			return
-		}
-
-		info.SessionID = sessionID
-
-		// Generate PDF
-		c.Header("Content-Type", "application/pdf")
-		c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s.pdf", sessionID))
-
-		if err := export.GeneratePDF(c.Writer, info); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error":     fmt.Sprintf("failed to generate PDF: %v", err),
-				"sessionId": sessionID,
-			})
-		}
 	}
 }
 
