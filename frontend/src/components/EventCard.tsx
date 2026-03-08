@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
-import { Copy, Check, ChevronDown, ChevronUp } from 'lucide-react'
-import JsonView from 'react18-json-view'
-import 'react18-json-view/src/style.css'
+import { Copy, Check, ChevronDown, ChevronUp, FileText } from 'lucide-react'
 import { useToast } from './ToastContainer'
+import { extractContent } from '../utils/contentExtractor'
+import DetailsModal from './DetailsModal'
 
 interface EventCardProps {
   event: any
@@ -14,53 +14,19 @@ const MAX_CONTENT_SIZE = 100 * 1024 // 100KB threshold for truncation
 export default function EventCard({ event, lineNumber }: EventCardProps) {
   const [copied, setCopied] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
   const { showToast } = useToast()
 
-  // Check if content is too large and needs truncation
-  const { isTruncated, displayEvent, fullSize } = useMemo(() => {
+  const { isTruncated, fullSize } = useMemo(() => {
     const jsonString = JSON.stringify(event)
     const size = new Blob([jsonString]).size
-
-    if (size > MAX_CONTENT_SIZE && !expanded) {
-      // Truncate the event data
-      const truncated = JSON.parse(JSON.stringify(event))
-      const truncateContent = (obj: any, depth = 0): any => {
-        if (depth > 3) return obj // Don't go too deep
-
-        if (typeof obj === 'string' && obj.length > 1000) {
-          return obj.substring(0, 1000) + '... [truncated]'
-        }
-
-        if (Array.isArray(obj)) {
-          return obj.slice(0, 10).map(item => truncateContent(item, depth + 1))
-        }
-
-        if (obj && typeof obj === 'object') {
-          const result: any = {}
-          let count = 0
-          for (const [key, value] of Object.entries(obj)) {
-            if (count++ > 20) break // Limit number of keys
-            result[key] = truncateContent(value, depth + 1)
-          }
-          return result
-        }
-
-        return obj
-      }
-
-      return {
-        isTruncated: true,
-        displayEvent: truncateContent(truncated),
-        fullSize: (size / 1024).toFixed(1) + ' KB'
-      }
+    if (size > MAX_CONTENT_SIZE) {
+      return { isTruncated: true, fullSize: (size / 1024).toFixed(1) + ' KB' }
     }
+    return { isTruncated: false, fullSize: null }
+  }, [event])
 
-    return {
-      isTruncated: false,
-      displayEvent: event,
-      fullSize: null
-    }
-  }, [event, expanded])
+  const content = useMemo(() => extractContent(event), [event])
 
   const handleCopy = async () => {
     try {
@@ -79,75 +45,109 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
       message: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
       custom: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
       thinking_level_change: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-      session_header: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+      session: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+      error: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
     }
     return colors[type] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'
   }
 
+  const getRoleBadge = () => {
+    const role = event.message?.role
+    if (!role) return null
+    const colors: Record<string, string> = {
+      user: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200',
+      assistant: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200',
+      toolResult: 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200',
+    }
+    return (
+      <span className={`px-2 py-1 rounded text-xs font-medium ${colors[role] || 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}`}>
+        {content.label}
+      </span>
+    )
+  }
+
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-4 shadow-sm">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={`px-2 py-1 rounded text-xs font-medium ${getEventTypeBadge(event.type)}`}>
-            {event.type}
-          </span>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Line {lineNumber}
-          </span>
-          {event.timestamp && (
+    <>
+      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-4 shadow-sm">
+        <div className="flex items-start justify-between mb-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`px-2 py-1 rounded text-xs font-medium ${getEventTypeBadge(event.type)}`}>
+              {event.type}
+            </span>
+            {getRoleBadge()}
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              {new Date(event.timestamp).toLocaleString()}
+              Line {lineNumber}
             </span>
-          )}
-          {isTruncated && (
-            <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-              Large content ({fullSize})
-            </span>
-          )}
-        </div>
-
-        <button
-          onClick={handleCopy}
-          className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
-          title="Copy to clipboard"
-        >
-          {copied ? (
-            <Check className="w-4 h-4 text-green-600" />
-          ) : (
-            <Copy className="w-4 h-4 text-slate-600 dark:text-slate-400" />
-          )}
-        </button>
-      </div>
-
-      <div className="text-sm">
-        <JsonView
-          src={displayEvent}
-          collapsed={1}
-          theme="default"
-          dark={false}
-        />
-      </div>
-
-      {isTruncated && (
-        <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700">
-          <button
-            onClick={() => setExpanded(!expanded)}
-            className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
-          >
-            {expanded ? (
-              <>
-                <ChevronUp className="w-4 h-4" />
-                Show less
-              </>
-            ) : (
-              <>
-                <ChevronDown className="w-4 h-4" />
-                View full content
-              </>
+            {event.timestamp && (
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {new Date(event.timestamp).toLocaleString()}
+              </span>
             )}
-          </button>
+            {isTruncated && (
+              <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                Large content ({fullSize})
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setShowDetails(true)}
+              className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
+              title="View details"
+            >
+              <FileText className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+            </button>
+            <button
+              onClick={handleCopy}
+              className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
+              title="Copy to clipboard"
+            >
+              {copied ? (
+                <Check className="w-4 h-4 text-green-600" />
+              ) : (
+                <Copy className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+              )}
+            </button>
+          </div>
         </div>
+
+        {/* Extracted content preview */}
+        {content.text && (
+          <div className="mt-1 mb-2">
+            <pre className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words font-mono bg-slate-50 dark:bg-slate-900 rounded p-2 max-h-40 overflow-hidden">
+              {isTruncated && !expanded
+                ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
+                : content.text}
+            </pre>
+          </div>
+        )}
+
+        {isTruncated && (
+          <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+            <button
+              onClick={() => setExpanded(!expanded)}
+              className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+            >
+              {expanded ? (
+                <>
+                  <ChevronUp className="w-4 h-4" />
+                  Show less
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-4 h-4" />
+                  View full content
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {showDetails && (
+        <DetailsModal event={event} onClose={() => setShowDetails(false)} />
       )}
-    </div>
+    </>
   )
 }
