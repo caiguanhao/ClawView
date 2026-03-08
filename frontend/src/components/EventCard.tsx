@@ -3,6 +3,7 @@ import { Copy, Check, ChevronDown, ChevronUp, FileText } from 'lucide-react'
 import { useToast } from './ToastContainer'
 import { extractContent } from '../utils/contentExtractor'
 import DetailsModal from './DetailsModal'
+import Markdown from './Markdown'
 
 interface EventCardProps {
   event: any
@@ -115,11 +116,21 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
         {/* Extracted content preview */}
         {content.text && (
           <div className="mt-1 mb-2">
-            <pre className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words font-mono bg-slate-50 dark:bg-slate-900 rounded p-2 max-h-40 overflow-hidden">
-              {isTruncated && !expanded
-                ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
-                : content.text}
-            </pre>
+            {event.type === 'message' ? (
+              <div className="text-sm text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert max-w-none">
+                <Markdown
+                  content={isTruncated && !expanded
+                    ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
+                    : content.text}
+                />
+              </div>
+            ) : (
+              <pre className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words font-mono bg-slate-50 dark:bg-slate-900 rounded p-2 max-h-40 overflow-hidden">
+                {isTruncated && !expanded
+                  ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
+                  : content.text}
+              </pre>
+            )}
           </div>
         )}
 
