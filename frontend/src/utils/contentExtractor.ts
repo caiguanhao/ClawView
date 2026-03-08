@@ -14,26 +14,29 @@ export interface ExtractedContent {
 }
 
 export function extractContent(event: any): ExtractedContent {
-  const type = event.type
+  // Backend wraps events in { type, id, line, raw: {...} }
+  // Use raw for full event data
+  const rawEvent = event.raw || event
+  const type = rawEvent.type || event.type
 
   if (type === 'session') {
     return {
       label: 'Session',
       text: [
-        event.id ? `Session: ${event.id}` : '',
-        event.cwd ? `cwd: ${event.cwd}` : '',
+        rawEvent.id ? `Session: ${rawEvent.id}` : '',
+        rawEvent.cwd ? `cwd: ${rawEvent.cwd}` : '',
       ].filter(Boolean).join('\n'),
     }
   }
 
   if (type === 'message') {
-    return extractMessageContent(event)
+    return extractMessageContent(rawEvent)
   }
 
   if (type === 'custom') {
-    const customType = event.customType || 'unknown'
-    const dataSummary = event.data
-      ? Object.keys(event.data).slice(0, 5).join(', ')
+    const customType = rawEvent.customType || 'unknown'
+    const dataSummary = rawEvent.data
+      ? Object.keys(rawEvent.data).slice(0, 5).join(', ')
       : ''
     return {
       label: `Custom: ${customType}`,
@@ -44,12 +47,12 @@ export function extractContent(event: any): ExtractedContent {
   if (type === 'thinking_level_change') {
     return {
       label: 'Thinking Level',
-      text: `Thinking level: ${event.thinkingLevel ?? 'unknown'}`,
+      text: `Thinking level: ${rawEvent.thinkingLevel ?? 'unknown'}`,
     }
   }
 
   if (type === 'error') {
-    const msg = event.error?.message || event.message || event.error || ''
+    const msg = rawEvent.error?.message || rawEvent.message || rawEvent.error || ''
     return {
       label: 'Error',
       text: typeof msg === 'string' ? msg : JSON.stringify(msg),

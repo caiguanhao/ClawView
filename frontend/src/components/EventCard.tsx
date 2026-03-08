@@ -53,7 +53,8 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
   }
 
   const getRoleBadge = () => {
-    const role = event.message?.role
+    const rawEvent = event.raw || event
+    const role = rawEvent.message?.role
     if (!role) return null
     const colors: Record<string, string> = {
       user: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200',
