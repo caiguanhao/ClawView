@@ -8,9 +8,16 @@ import (
 )
 
 type Config struct {
-	JSONLDir string       `yaml:"jsonl_dir"`
-	Server   ServerConfig `yaml:"server"`
-	Limits   LimitsConfig `yaml:"limits"`
+	JSONLDir string         `yaml:"jsonl_dir"`
+	Server   ServerConfig   `yaml:"server"`
+	Limits   LimitsConfig   `yaml:"limits"`
+	Realtime RealtimeConfig `yaml:"realtime"`
+}
+
+type RealtimeConfig struct {
+	SSEEnabled      bool `yaml:"sse_enabled"`
+	SSEPingInterval int  `yaml:"sse_ping_interval"` // milliseconds
+	PollInterval    int  `yaml:"poll_interval"`     // milliseconds
 }
 
 type ServerConfig struct {
@@ -37,6 +44,11 @@ func Load() (*Config, error) {
 			MaxFileSize:      getEnvInt64("MAX_FILE_SIZE", 1073741824), // 1GB
 			PageSize:         getEnvInt("PAGE_SIZE", 100),
 			MaxSearchResults: 1000,
+		},
+		Realtime: RealtimeConfig{
+			SSEEnabled:      getEnvBool("SSE_ENABLED", true),
+			SSEPingInterval: getEnvInt("SSE_PING_INTERVAL", 30000),
+			PollInterval:    getEnvInt("POLL_INTERVAL", 5000),
 		},
 	}
 
@@ -75,6 +87,15 @@ func getEnvInt64(key string, defaultValue int64) int64 {
 	if value := os.Getenv(key); value != "" {
 		if i, err := strconv.ParseInt(value, 10, 64); err == nil {
 			return i
+		}
+	}
+	return defaultValue
+}
+
+func getEnvBool(key string, defaultValue bool) bool {
+	if value := os.Getenv(key); value != "" {
+		if b, err := strconv.ParseBool(value); err == nil {
+			return b
 		}
 	}
 	return defaultValue

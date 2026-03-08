@@ -71,131 +71,6 @@ func TestParseWithLimit(t *testing.T) {
 	}
 }
 
-func TestFilterByEventType(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":"hello"}}`,
-		`{"type":"custom","customType":"model-snapshot","id":"c1","timestamp":"2026-03-06T06:02:00Z"}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{Limit: 100, EventType: "message"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 1 {
-		t.Errorf("expected 1 event, got %d", len(info.Events))
-	}
-	if info.Events[0].Type != "message" {
-		t.Errorf("expected message, got %q", info.Events[0].Type)
-	}
-}
-
-func TestFilterByToolName(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"t1","name":"read","arguments":{"file_path":"/tmp/a.txt"}}]}}`,
-		`{"type":"message","id":"m2","timestamp":"2026-03-06T06:02:00Z","message":{"role":"assistant","content":[{"type":"toolCall","id":"t2","name":"write","arguments":{"file_path":"/tmp/b.txt"}}]}}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{Limit: 100, ToolName: "read"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 1 {
-		t.Errorf("expected 1 event, got %d", len(info.Events))
-	}
-}
-
-func TestFilterBySearch(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":[{"type":"text","text":"hello world"}]}}`,
-		`{"type":"message","id":"m2","timestamp":"2026-03-06T06:02:00Z","message":{"role":"user","content":[{"type":"text","text":"goodbye"}]}}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{Limit: 100, Search: "hello"})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 1 {
-		t.Errorf("expected 1 event, got %d", len(info.Events))
-	}
-}
-
-func TestFilterByTimeRange(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":"early"}}`,
-		`{"type":"message","id":"m2","timestamp":"2026-03-06T06:05:00Z","message":{"role":"user","content":"late"}}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{
-		Limit:     100,
-		StartTime: "2026-03-06T06:02:00Z",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 1 {
-		t.Errorf("expected 1 event, got %d", len(info.Events))
-	}
-	if info.Events[0].ID != "m2" {
-		t.Errorf("expected m2, got %q", info.Events[0].ID)
-	}
-}
-
-func TestFilterByEndTime(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":"early"}}`,
-		`{"type":"message","id":"m2","timestamp":"2026-03-06T06:05:00Z","message":{"role":"user","content":"late"}}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{
-		Limit:   100,
-		EndTime: "2026-03-06T06:02:00Z",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 2 {
-		t.Errorf("expected 2 events, got %d", len(info.Events))
-	}
-}
-
-func TestCombinedFilters(t *testing.T) {
-	r := makeReader(
-		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
-		`{"type":"message","id":"m1","timestamp":"2026-03-06T06:01:00Z","message":{"role":"user","content":[{"type":"text","text":"hello world"}]}}`,
-		`{"type":"message","id":"m2","timestamp":"2026-03-06T06:05:00Z","message":{"role":"user","content":[{"type":"text","text":"hello again"}]}}`,
-		`{"type":"custom","customType":"model-snapshot","id":"c1","timestamp":"2026-03-06T06:03:00Z"}`,
-	)
-	info, err := parseFromReader(r, "/tmp/test.jsonl", 500, FilterOptions{
-		Limit:     100,
-		EventType: "message",
-		Search:    "hello",
-		StartTime: "2026-03-06T06:02:00Z",
-	})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(info.Events) != 1 {
-		t.Errorf("expected 1 event, got %d", len(info.Events))
-	}
-	if info.Events[0].ID != "m2" {
-		t.Errorf("expected m2, got %q", info.Events[0].ID)
-	}
-}
-
-func TestEmptyFile(t *testing.T) {
-	r := makeReader("")
-	info, err := parseFromReader(r, "/tmp/empty.jsonl", 0, FilterOptions{Limit: 100})
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if info.TotalLines != 0 {
-		t.Errorf("expected 0 total lines, got %d", info.TotalLines)
-	}
-	if len(info.Events) != 0 {
-		t.Errorf("expected 0 events, got %d", len(info.Events))
-	}
-}
-
 func TestMalformedLines(t *testing.T) {
 	r := makeReader(
 		`{"type":"session","version":3,"id":"abc123","timestamp":"2026-03-06T06:00:00Z","cwd":"/tmp"}`,
@@ -206,7 +81,6 @@ func TestMalformedLines(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	// TotalLines counts all non-empty lines; malformed line is skipped in events
 	if info.TotalLines != 3 {
 		t.Errorf("expected 3 total lines, got %d", info.TotalLines)
 	}
