@@ -1028,5 +1028,93 @@
       "Verify all copy operations work correctly"
     ],
     "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "User message displays role badge",
+    "steps": [
+      "Load a session with user messages",
+      "Verify each user message card displays a 'user' role badge",
+      "Verify badge is visually distinct and clearly labeled"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "User message content is rendered as markdown",
+    "steps": [
+      "Load a session with user messages containing markdown",
+      "Verify text content is rendered as markdown paragraphs",
+      "Verify markdown formatting (bold, italic, code, links) is applied",
+      "Verify each text block is rendered as a separate paragraph"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant message displays role badge",
+    "steps": [
+      "Load a session with assistant messages",
+      "Verify each assistant message card displays an 'assistant' role badge",
+      "Verify badge is visually distinct from user badge"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant text content is rendered as markdown",
+    "steps": [
+      "Load a session with assistant text messages",
+      "Verify text content blocks are rendered as markdown",
+      "Verify markdown formatting is applied correctly",
+      "Verify code blocks have syntax highlighting"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant tool calls display tool name in badge",
+    "steps": [
+      "Load a session with assistant tool call messages",
+      "Verify each tool call shows the tool name in a badge",
+      "Verify badges are displayed for tools like 'read', 'bash', 'edit'",
+      "Verify each tool call is on a separate line"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant tool calls display arguments with key badges",
+    "steps": [
+      "Load a session with assistant tool call messages",
+      "Verify arguments are displayed indented below the tool name",
+      "Verify each argument key is shown in a badge",
+      "Verify argument values are displayed next to their key badges",
+      "Verify format is like badge:'path' → /path/to/file"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Tool result displays role badge with tool name",
+    "steps": [
+      "Load a session with tool result messages",
+      "Verify each tool result card displays a 'toolResult' role badge",
+      "Verify badge includes the tool name (e.g., 'toolResult: read')",
+      "Verify badge is visually distinct from other role badges"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Tool result content is rendered as full markdown without truncation",
+    "steps": [
+      "Load a session with tool result messages containing long content",
+      "Verify content is rendered as markdown",
+      "Verify content is NOT truncated to 500 characters",
+      "Verify full content is displayed with markdown formatting",
+      "Verify code blocks and other markdown elements render correctly"
+    ],
+    "passes": false
   }
 ]
