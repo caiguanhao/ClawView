@@ -891,7 +891,7 @@
       "Verify tool results show tool name and truncated content",
       "Verify content is meaningful and not raw JSON"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -902,7 +902,7 @@
       "Verify multiple text blocks are joined with newlines",
       "Verify extracted content matches message.content.map(c => c.text).join('\\n')"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -913,7 +913,7 @@
       "Verify toolCall blocks are filtered out from text display",
       "Verify multiple text blocks are joined with newlines"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -924,7 +924,7 @@
       "Verify format is like 'Bash: `ls -la`', 'Read: `/path/to/file`', 'Edit: `/path/to/file`'",
       "Verify multiple tool calls are all displayed"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -935,7 +935,7 @@
       "Verify content is truncated to first ~500 characters",
       "Verify multiple text blocks are joined before truncation"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -945,7 +945,7 @@
       "Verify session card displays session ID",
       "Verify session card displays working directory (cwd)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -955,7 +955,7 @@
       "Verify custom event cards show customType label",
       "Verify cards show a summary of data fields"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -965,7 +965,7 @@
       "Verify event cards show the thinkingLevel value",
       "Verify format is like 'Thinking level: off'"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -974,7 +974,7 @@
       "Load a session with error events",
       "Verify error event cards show the error message text"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -984,7 +984,7 @@
       "Verify event cards show event type as label",
       "Verify no content preview is shown for unknown types"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -995,7 +995,7 @@
       "Verify modal opens",
       "Verify modal displays full JSON content"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1005,7 +1005,7 @@
       "Verify JSON tree is expanded by default",
       "Verify nested objects are visible without clicking"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1015,7 +1015,7 @@
       "Verify JSON content has color-coded syntax highlighting",
       "Verify keys, values, strings, numbers have distinct colors"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1027,6 +1027,6 @@
       "Copy selected text",
       "Verify all copy operations work correctly"
     ],
-    "passes": false
+    "passes": true
   }
 ]

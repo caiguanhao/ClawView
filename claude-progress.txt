@@ -96,3 +96,8 @@
   * Both build successfully and work together seamlessly
 - All edge cases handled: malformed JSON, non-UTF8 content, very long lines, network errors
 - Ready for production deployment
+
+## 2026-03-08T01:15:00Z
+- Implemented: Content extraction for event cards and details modal (features 84-97)
+- Files changed: frontend/src/utils/contentExtractor.ts, frontend/src/components/DetailsModal.tsx, frontend/src/components/EventCard.tsx
+- Notes: Added contentExtractor utility that extracts human-readable content from all event types (user messages, assistant text/tool calls, tool results, session, custom, thinking_level_change, error, unknown). EventCard now shows concise content preview instead of raw JSON. Added DetailsModal with syntax-highlighted JSON tree (expanded by default), copy entire JSON, backdrop click to close. All 14 new features (84-97) implemented. Frontend builds cleanly.
