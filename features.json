@@ -879,5 +879,154 @@
       "Verify it can be copied to .env and used"
     ],
     "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "Event cards display concise content extracted from events",
+    "steps": [
+      "Load a session with various event types",
+      "Verify user messages show extracted text content",
+      "Verify assistant text responses show extracted text",
+      "Verify assistant tool calls show tool name and brief argument summary",
+      "Verify tool results show tool name and truncated content",
+      "Verify content is meaningful and not raw JSON"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "User message content extraction works correctly",
+    "steps": [
+      "Load a session with user messages",
+      "Verify user message cards display text from content blocks",
+      "Verify multiple text blocks are joined with newlines",
+      "Verify extracted content matches message.content.map(c => c.text).join('\\n')"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant text message content extraction works correctly",
+    "steps": [
+      "Load a session with assistant text messages",
+      "Verify assistant message cards display only text blocks",
+      "Verify toolCall blocks are filtered out from text display",
+      "Verify multiple text blocks are joined with newlines"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Assistant tool call content extraction shows brief summaries",
+    "steps": [
+      "Load a session with assistant tool call messages",
+      "Verify each tool call shows tool name and brief argument summary",
+      "Verify format is like 'Bash: `ls -la`', 'Read: `/path/to/file`', 'Edit: `/path/to/file`'",
+      "Verify multiple tool calls are all displayed"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Tool result content extraction shows tool name and truncated content",
+    "steps": [
+      "Load a session with tool result messages",
+      "Verify tool result cards show toolName label",
+      "Verify content is truncated to first ~500 characters",
+      "Verify multiple text blocks are joined before truncation"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Session event content extraction shows session ID and cwd",
+    "steps": [
+      "Load a session with session header event",
+      "Verify session card displays session ID",
+      "Verify session card displays working directory (cwd)"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Custom event content extraction shows customType and data summary",
+    "steps": [
+      "Load a session with custom events",
+      "Verify custom event cards show customType label",
+      "Verify cards show a summary of data fields"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Thinking level change event content extraction shows level",
+    "steps": [
+      "Load a session with thinking_level_change events",
+      "Verify event cards show the thinkingLevel value",
+      "Verify format is like 'Thinking level: off'"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Error event content extraction shows error message",
+    "steps": [
+      "Load a session with error events",
+      "Verify error event cards show the error message text"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Unknown event types show type label with no content preview",
+    "steps": [
+      "Load a session with unknown or unhandled event types",
+      "Verify event cards show event type as label",
+      "Verify no content preview is shown for unknown types"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Details modal opens when Details button is clicked",
+    "steps": [
+      "Load a session with events",
+      "Click Details button on an event card",
+      "Verify modal opens",
+      "Verify modal displays full JSON content"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Details modal shows JSON tree expanded by default",
+    "steps": [
+      "Open details modal for an event",
+      "Verify JSON tree is expanded by default",
+      "Verify nested objects are visible without clicking"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Details modal has syntax highlighting",
+    "steps": [
+      "Open details modal for an event",
+      "Verify JSON content has color-coded syntax highlighting",
+      "Verify keys, values, strings, numbers have distinct colors"
+    ],
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Details modal supports copying content",
+    "steps": [
+      "Open details modal for an event",
+      "Copy individual fields from the modal",
+      "Copy entire event JSON",
+      "Copy selected text",
+      "Verify all copy operations work correctly"
+    ],
+    "passes": false
   }
 ]

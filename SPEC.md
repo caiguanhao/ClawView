@@ -14,10 +14,22 @@ ClawView is a web application for viewing and analyzing OpenClaw session JSONL f
 
 ### Data Display
 - **Structured table/list view**: Display events in chronological order
-- **JSON tree view**: Collapsible/expandable JSON trees for complex objects
-- **Syntax highlighting**: Color-coded JSON and code blocks
+- **Concise event cards**: Show meaningful content extracted from events, not raw JSON
+- **Content extraction**: Extract and display actual content based on event type and role:
+  - `message` (role=`user`): `message.content.map(c => c.text).join('\n')` — show user's input text
+  - `message` (role=`assistant`, text blocks): `message.content.filter(c => c.type === 'text').map(c => c.text).join('\n')` — show assistant's response text
+  - `message` (role=`assistant`, toolCall blocks): Show tool name and a brief summary of arguments for each `toolCall` content block (e.g., "Bash: `ls -la`", "Read: `/path/to/file`", "Edit: `/path/to/file`")
+  - `message` (role=`toolResult`): Show `toolName` label + `message.content.map(c => c.text).join('\n')` truncated to first ~500 chars
+  - `session`: Show session ID and working directory (`cwd`)
+  - `custom`: Show `customType` label and a summary of `data` fields
+  - `thinking_level_change`: Show the `thinkingLevel` value (e.g., "Thinking level: off")
+  - `error`: Show the `error` message text
+  - Unknown types: Show event type as label with no content preview
+- **Details modal**: Click "Details" button to open modal with full JSON
+- **JSON tree view**: Modal shows collapsible/expandable JSON trees (expanded by default)
+- **Syntax highlighting**: Color-coded JSON and code blocks in modal
 - **Line numbers**: Show JSONL line numbers for each event
-- **Copy functionality**: Copy individual fields, entire events, or selected text
+- **Copy functionality**: Copy individual fields, entire events, or selected text from modal
 
 ### Filtering & Search
 - **Time range filter**: Filter events by timestamp range (start/end datetime)
