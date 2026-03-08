@@ -16,10 +16,22 @@ ClawView is a web application for viewing and analyzing OpenClaw session JSONL f
 - **Structured table/list view**: Display events in chronological order
 - **Concise event cards**: Show meaningful content extracted from events, not raw JSON
 - **Content extraction**: Extract and display actual content based on event type and role:
-  - `message` (role=`user`): `message.content.map(c => c.text).join('\n')` — show user's input text
-  - `message` (role=`assistant`, text blocks): `message.content.filter(c => c.type === 'text').map(c => c.text).join('\n')` — show assistant's response text
-  - `message` (role=`assistant`, toolCall blocks): Show tool name and a brief summary of arguments for each `toolCall` content block (e.g., "Bash: `ls -la`", "Read: `/path/to/file`", "Edit: `/path/to/file`")
-  - `message` (role=`toolResult`): Show `toolName` label + `message.content.map(c => c.text).join('\n')` truncated to first ~500 chars
+  - `message` (role=`user`):
+    - Display a "user" role badge
+    - Render all text from `message.content` array as markdown paragraphs
+    - Each text block should be rendered as a separate paragraph
+  - `message` (role=`assistant`, text blocks):
+    - Display an "assistant" role badge
+    - Render text content blocks as markdown
+    - For `toolCall` content blocks:
+      - Display each tool call on a separate line
+      - Show tool name in a badge (e.g., badge: "read", "bash", "edit")
+      - Display arguments indented below the tool name
+      - Show each argument key in a badge with its value (e.g., badge: "path" → `/path/to/file`)
+  - `message` (role=`toolResult`):
+    - Display a "toolResult" role badge with the tool name (e.g., "toolResult: read")
+    - Render the content as markdown (from `message.content` array)
+    - Support full markdown rendering (not truncated)
   - `session`: Show session ID and working directory (`cwd`)
   - `custom`: Show `customType` label and a summary of `data` fields
   - `thinking_level_change`: Show the `thinkingLevel` value (e.g., "Thinking level: off")
@@ -55,8 +67,9 @@ ClawView is a web application for viewing and analyzing OpenClaw session JSONL f
 - **UI library**: Tailwind CSS + shadcn/ui components
 - **Routing**: React Router for URL-based session access
 - **State management**: React Context or Zustand for app state
-- **JSON rendering**: react-json-view or similar for tree view
-- **Syntax highlighting**: Prism.js or highlight.js
+- **JSON rendering**: react-json-view or similar for tree view in details modal
+- **Markdown rendering**: react-markdown or marked.js for rendering message content
+- **Syntax highlighting**: Prism.js or highlight.js for code blocks in markdown
 - **PDF generation**: jsPDF or react-pdf
 
 ### Backend
@@ -290,12 +303,13 @@ Single-page application with:
 - `Input`: Session ID input field
 - `Button`: Action buttons (search, export, copy)
 - `Card`: Event display cards
-- `Badge`: Event type badges
+- `Badge`: Event type badges, role badges (user/assistant/toolResult), tool name badges, argument key badges
 - `Select`: Filter dropdowns
 - `DatePicker`: Time range filter
 - `ScrollArea`: Scrollable event list
 - `Collapsible`: Expandable JSON trees
 - `Toast`: Success/error notifications
+- Markdown renderer: For rendering message content with full markdown support (code blocks, lists, links, etc.)
 
 ### Responsive Design
 - Desktop: Full layout with sidebar filters
