@@ -1090,7 +1090,7 @@
       "Verify arguments are displayed indented below the tool name",
       "Verify each argument key is shown in a badge",
       "Verify argument values are displayed next to their key badges",
-      "Verify format is like badge:'path' → /path/to/file"
+      "Verify format is like badge:'path' \u2192 /path/to/file"
     ],
     "passes": true
   },
@@ -1114,6 +1114,299 @@
       "Verify content is NOT truncated to 500 characters",
       "Verify full content is displayed with markdown formatting",
       "Verify code blocks and other markdown elements render correctly"
+    ],
+    "passes": true
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId/check returns new event count since lastOffset",
+    "steps": [
+      "Send GET request to /api/session/abc123/check?lastOffset=100",
+      "Verify response is 200 with JSON object",
+      "Verify response contains sessionId, currentTotalLines, newEventCount, hasNewEvents fields",
+      "Verify newEventCount equals currentTotalLines minus lastOffset",
+      "Verify hasNewEvents is true when newEventCount > 0"
+    ],
+    "passes": true
+  },
+  {
+    "category": "api",
+    "description": "GET /api/session/:sessionId/watch establishes SSE connection for real-time notifications",
+    "steps": [
+      "Send GET request to /api/session/abc123/watch?lastOffset=100 with Accept: text/event-stream",
+      "Verify response is 200 with Content-Type: text/event-stream",
+      "Verify SSE connection stays open",
+      "Verify connection sends events in SSE format (event: type, data: JSON)"
+    ],
+    "passes": true
+  },
+  {
+    "category": "api",
+    "description": "SSE watch endpoint sends update events when new lines are detected in file",
+    "steps": [
+      "Establish SSE connection to /api/session/abc123/watch?lastOffset=100",
+      "Append new lines to the session JSONL file",
+      "Verify an SSE event with type 'update' is received",
+      "Verify event data contains sessionId, currentTotalLines, and newEventCount",
+      "Verify newEventCount reflects the number of new lines added"
+    ],
+    "passes": true
+  },
+  {
+    "category": "api",
+    "description": "SSE watch endpoint sends error events on file errors",
+    "steps": [
+      "Establish SSE connection to /api/session/abc123/watch?lastOffset=0",
+      "Delete or make the session file inaccessible",
+      "Verify an SSE event with type 'error' is received",
+      "Verify event data contains an error message"
+    ],
+    "passes": true
+  },
+  {
+    "category": "api",
+    "description": "SSE watch endpoint sends ping events every 30 seconds to keep connection alive",
+    "steps": [
+      "Establish SSE connection to /api/session/abc123/watch?lastOffset=0",
+      "Wait for ping interval",
+      "Verify an SSE event with type 'ping' is received",
+      "Verify event data contains a timestamp field"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Backend uses fsnotify to watch session files for changes",
+    "steps": [
+      "Start the backend server",
+      "Verify fsnotify dependency is included in go.mod",
+      "Verify file watcher is initialized for session files when SSE connections are established",
+      "Verify file changes trigger notifications to connected SSE clients"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Server supports SSE_ENABLED, SSE_PING_INTERVAL, and POLL_INTERVAL environment variables",
+    "steps": [
+      "Set SSE_ENABLED=true, SSE_PING_INTERVAL=30000, POLL_INTERVAL=5000",
+      "Start the backend server",
+      "Verify SSE endpoints are available when SSE_ENABLED=true",
+      "Set SSE_ENABLED=false and verify SSE endpoints return appropriate response",
+      "Verify ping interval and poll interval are configurable"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Configuration file supports realtime section with sse_enabled, sse_ping_interval, poll_interval",
+    "steps": [
+      "Create config.yaml with realtime section",
+      "Set sse_enabled: true, sse_ping_interval: 30000, poll_interval: 5000",
+      "Start the backend server",
+      "Verify server uses the realtime configuration values"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "Always-visible notification bar is fixed at bottom of page",
+    "steps": [
+      "Load a session",
+      "Verify a notification bar is visible at the bottom of the page",
+      "Scroll the event list",
+      "Verify the notification bar remains fixed at the bottom"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "Notification bar shows connected idle state with pulse icon",
+    "steps": [
+      "Load a session with active SSE connection",
+      "Verify notification bar displays 'Watching for new events...'",
+      "Verify bar has a pulse/spinner icon",
+      "Verify bar uses green/blue color scheme"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "Notification bar shows new events available state with count badge",
+    "steps": [
+      "Load a session with active SSE connection",
+      "Trigger new events to be added to the session file",
+      "Verify notification bar updates to 'X new events available - Click to load'",
+      "Verify bar shows a badge with the count of new events",
+      "Verify bar uses yellow/orange color scheme"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ui",
+    "description": "Notification bar shows disconnected state as clickable refresh button",
+    "steps": [
+      "Load a session with active SSE connection",
+      "Simulate SSE connection loss",
+      "Verify notification bar updates to 'Disconnected - Click to refresh'",
+      "Verify bar uses red/gray color scheme",
+      "Click the bar and verify it attempts to reconnect"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ux",
+    "description": "SSE connection is established automatically when viewing a session",
+    "steps": [
+      "Navigate to /session/abc123",
+      "Verify an SSE connection is established to /api/session/abc123/watch",
+      "Verify the notification bar shows connected idle state",
+      "Navigate away from the session",
+      "Verify the SSE connection is closed"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ux",
+    "description": "Clicking notification bar appends new events without page refresh",
+    "steps": [
+      "Load a session and wait for new events notification",
+      "Note the current number of events displayed",
+      "Click the notification bar",
+      "Verify new events are appended to the end of the event list",
+      "Verify existing events remain in place (no page refresh)",
+      "Verify notification bar returns to connected idle state"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ux",
+    "description": "Incremental loading fetches only events added since last known offset",
+    "steps": [
+      "Load a session with 100 events",
+      "Trigger 10 new events to be added",
+      "Click to load new events",
+      "Verify API request uses offset=100 to fetch only new events",
+      "Verify only 10 new events are fetched and appended"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ux",
+    "description": "SSE auto-reconnects on connection loss with exponential backoff",
+    "steps": [
+      "Establish SSE connection to a session",
+      "Simulate connection loss",
+      "Verify reconnection is attempted after initial delay (1 second)",
+      "Simulate another connection loss",
+      "Verify next reconnection delay is longer (exponential backoff)",
+      "Verify delay does not exceed max reconnect delay (30 seconds)"
+    ],
+    "passes": true
+  },
+  {
+    "category": "ux",
+    "description": "Falls back to polling every 5 seconds if SSE is not supported or fails",
+    "steps": [
+      "Disable SSE support or simulate repeated SSE failures",
+      "Verify application falls back to polling mode",
+      "Verify polling requests are sent to /api/session/:sessionId/check every 5 seconds",
+      "Verify new events are still detected via polling",
+      "Verify notification bar updates when new events are found"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Frontend supports VITE_SSE_ENABLED, VITE_POLL_INTERVAL, VITE_SSE_RECONNECT_DELAY, VITE_SSE_MAX_RECONNECT_DELAY env vars",
+    "steps": [
+      "Set VITE_SSE_ENABLED=true in .env",
+      "Set VITE_POLL_INTERVAL=5000, VITE_SSE_RECONNECT_DELAY=1000, VITE_SSE_MAX_RECONNECT_DELAY=30000",
+      "Build the frontend",
+      "Verify the application uses the configured values for SSE and polling behavior"
+    ],
+    "passes": true
+  },
+  {
+    "category": "functional",
+    "description": "File deleted during watch closes SSE connection and shows error notification",
+    "steps": [
+      "Establish SSE connection to a session",
+      "Delete the session JSONL file",
+      "Verify SSE connection is closed",
+      "Verify notification bar shows disconnected/error state",
+      "Verify an error notification or toast is displayed"
+    ],
+    "passes": true
+  },
+  {
+    "category": "functional",
+    "description": "File renamed or moved is detected and connection closed gracefully",
+    "steps": [
+      "Establish SSE connection to a session",
+      "Rename or move the session JSONL file",
+      "Verify fsnotify detects the rename event",
+      "Verify SSE connection is closed gracefully",
+      "Verify notification bar shows disconnected state"
+    ],
+    "passes": true
+  },
+  {
+    "category": "functional",
+    "description": "Multiple clients watching same file get independent SSE connections",
+    "steps": [
+      "Establish two SSE connections to the same session from different clients",
+      "Append new lines to the session file",
+      "Verify both clients receive update events independently",
+      "Disconnect one client",
+      "Verify the other client continues to receive events"
+    ],
+    "passes": true
+  },
+  {
+    "category": "functional",
+    "description": "Network interruption triggers auto-reconnect and falls back to polling if SSE fails repeatedly",
+    "steps": [
+      "Establish SSE connection to a session",
+      "Simulate network interruption",
+      "Verify auto-reconnect is attempted with exponential backoff",
+      "Simulate repeated SSE failures",
+      "Verify application falls back to polling mode",
+      "Verify events are still detected via polling"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Unit tests cover file watching and SSE event generation",
+    "steps": [
+      "Run backend unit tests",
+      "Verify tests exist for file watcher initialization and teardown",
+      "Verify tests exist for SSE event formatting (update, error, ping)",
+      "Verify tests pass"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Integration tests cover SSE connection lifecycle",
+    "steps": [
+      "Run backend integration tests",
+      "Verify tests exist for SSE connect, receive update, disconnect, and reconnect",
+      "Verify tests exist for file change detection triggering SSE events",
+      "Verify tests pass"
+    ],
+    "passes": true
+  },
+  {
+    "category": "setup",
+    "description": "Test fixtures include file modification scenarios",
+    "steps": [
+      "Verify test fixtures directory contains scenarios for file append",
+      "Verify test fixtures include file truncate scenario",
+      "Verify test fixtures include file delete scenario",
+      "Verify test fixtures include file rename scenario",
+      "Verify these fixtures are used in integration tests"
     ],
     "passes": true
   }
