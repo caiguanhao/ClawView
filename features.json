@@ -1058,7 +1058,7 @@
       "Verify each assistant message card displays an 'assistant' role badge",
       "Verify badge is visually distinct from user badge"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1069,7 +1069,7 @@
       "Verify markdown formatting is applied correctly",
       "Verify code blocks have syntax highlighting"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1080,7 +1080,7 @@
       "Verify badges are displayed for tools like 'read', 'bash', 'edit'",
       "Verify each tool call is on a separate line"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1092,7 +1092,7 @@
       "Verify argument values are displayed next to their key badges",
       "Verify format is like badge:'path' → /path/to/file"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1103,7 +1103,7 @@
       "Verify badge includes the tool name (e.g., 'toolResult: read')",
       "Verify badge is visually distinct from other role badges"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
@@ -1115,6 +1115,6 @@
       "Verify full content is displayed with markdown formatting",
       "Verify code blocks and other markdown elements render correctly"
     ],
-    "passes": false
+    "passes": true
   }
 ]
