@@ -135,34 +135,63 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
           </div>
         )}
 
-        {/* Tool calls with badges */}
+        {/* Tool calls table */}
         {content.toolCalls && content.toolCalls.length > 0 && (
-          <div className="mt-2 space-y-2">
-            {content.toolCalls.map((tc, i) => (
-              <div key={i} className="flex flex-col gap-1">
-                <div>
-                  <span className="px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
-                    {tc.name}
-                  </span>
-                </div>
-                {Object.keys(tc.arguments).length > 0 && (
-                  <div className="ml-4 space-y-1">
-                    {Object.entries(tc.arguments).map(([key, value]) => (
-                      <div key={key} className="flex items-start gap-2 text-sm">
-                        <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200 shrink-0">
-                          {key}
-                        </span>
-                        <span className="text-slate-600 dark:text-slate-400 break-all font-mono text-xs">
-                          {typeof value === 'string'
-                            ? value.length > 200 ? value.substring(0, 200) + '...' : value
-                            : JSON.stringify(value)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+          <div className="mt-2 overflow-x-auto">
+            <table className="min-w-full border border-slate-300 dark:border-slate-600 rounded text-sm">
+              <thead>
+                <tr className="bg-slate-100 dark:bg-slate-700">
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300 border-b border-r border-slate-300 dark:border-slate-600">
+                    Tool
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300 border-b border-r border-slate-300 dark:border-slate-600">
+                    Argument
+                  </th>
+                  <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-300 dark:border-slate-600">
+                    Value
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {content.toolCalls.map((tc, i) => {
+                  const args = Object.entries(tc.arguments)
+                  if (args.length === 0) {
+                    return (
+                      <tr key={i} className="border-b border-slate-200 dark:border-slate-700 last:border-b-0">
+                        <td className="px-3 py-2 font-medium text-slate-700 dark:text-slate-300 border-r border-slate-300 dark:border-slate-600">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+                            {tc.name}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-slate-600 dark:text-slate-400 border-r border-slate-300 dark:border-slate-600" colSpan={2}>
+                          No arguments
+                        </td>
+                      </tr>
+                    )
+                  }
+                  return args.map(([key, value], argIndex) => (
+                    <tr key={`${i}-${argIndex}`} className="border-b border-slate-200 dark:border-slate-700 last:border-b-0">
+                      {argIndex === 0 && (
+                        <td
+                          className="px-3 py-2 font-medium text-slate-700 dark:text-slate-300 border-r border-slate-300 dark:border-slate-600 align-top"
+                          rowSpan={args.length}
+                        >
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200">
+                            {tc.name}
+                          </span>
+                        </td>
+                      )}
+                      <td className="px-3 py-2 font-mono text-xs text-slate-700 dark:text-slate-300 border-r border-slate-300 dark:border-slate-600 align-top">
+                        {key}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-xs text-slate-600 dark:text-slate-400 break-all align-top">
+                        {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+                      </td>
+                    </tr>
+                  ))
+                })}
+              </tbody>
+            </table>
           </div>
         )}
 

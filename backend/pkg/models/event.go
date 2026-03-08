@@ -20,7 +20,6 @@ type SessionHeader struct {
 
 type SessionResponse struct {
 	SessionID  string   `json:"sessionId"`
-	FilePath   string   `json:"filePath"`
 	FileSize   int64    `json:"fileSize"`
 	TotalLines int      `json:"totalLines"`
 	Events     []Event  `json:"events"`

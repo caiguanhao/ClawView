@@ -9,7 +9,6 @@ import (
 	"os"
 	"regexp"
 	"strings"
-	"time"
 	"unicode/utf8"
 )
 
@@ -47,7 +46,6 @@ type EventWithMessage struct {
 
 type SessionInfo struct {
 	SessionID  string  `json:"sessionId"`
-	FilePath   string  `json:"filePath"`
 	FileSize   int64   `json:"fileSize"`
 	TotalLines    int            `json:"totalLines"`
 	Events        []Event        `json:"events"`
@@ -59,11 +57,6 @@ type SessionInfo struct {
 type FilterOptions struct {
 	Offset    int
 	Limit     int
-	EventType string
-	ToolName  string
-	Search    string
-	StartTime string
-	EndTime   string
 }
 
 func ParseSessionFile(filePath string, opts FilterOptions) (*SessionInfo, error) {
@@ -94,18 +87,6 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 	totalLines := 0
 	matchedCount := 0
 	lineNum := 0
-
-	var startTime, endTime time.Time
-	if opts.StartTime != "" {
-		if t, err := time.Parse(time.RFC3339, opts.StartTime); err == nil {
-			startTime = t
-		}
-	}
-	if opts.EndTime != "" {
-		if t, err := time.Parse(time.RFC3339, opts.EndTime); err == nil {
-			endTime = t
-		}
-	}
 
 	for scanner.Scan() {
 		lineNum++
@@ -140,10 +121,6 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 			continue
 		}
 
-		if !matchesFilter(&base, opts, startTime, endTime) {
-			continue
-		}
-
 		matchedCount++
 		if matchedCount <= opts.Offset {
 			continue
@@ -172,7 +149,6 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 
 	return &SessionInfo{
 		SessionID:      "",
-		FilePath:       filePath,
 		FileSize:       fileSize,
 		TotalLines:     totalLines,
 		Events:         events,
@@ -180,103 +156,4 @@ func parseFromReader(r io.Reader, filePath string, fileSize int64, opts FilterOp
 		NextOffset:     nextOffset,
 		MalformedLines: malformedLines,
 	}, nil
-}
-
-func matchesFilter(evt *EventWithMessage, opts FilterOptions, startTime, endTime time.Time) bool {
-	if opts.EventType != "" && evt.Type != opts.EventType {
-		return false
-	}
-
-	if opts.ToolName != "" {
-		if !matchesToolName(evt, opts.ToolName) {
-			return false
-		}
-	}
-
-	if !startTime.IsZero() || !endTime.IsZero() {
-		if evt.Timestamp != "" {
-			if t, err := time.Parse(time.RFC3339, evt.Timestamp); err == nil {
-				if !startTime.IsZero() && t.Before(startTime) {
-					return false
-				}
-				if !endTime.IsZero() && t.After(endTime) {
-					return false
-				}
-			}
-		}
-	}
-
-	if opts.Search != "" {
-		if !matchesSearch(evt, opts.Search) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func matchesToolName(evt *EventWithMessage, toolName string) bool {
-	if evt.Message == nil {
-		return false
-	}
-	// Check toolResult messages
-	if evt.Message.Role == "toolResult" {
-		// Raw JSON check needed - we check via content
-		return false // will be handled by raw search
-	}
-	// Check assistant messages with toolCall content
-	if evt.Message.Role == "assistant" {
-		if content, ok := evt.Message.Content.([]any); ok {
-			for _, item := range content {
-				if m, ok := item.(map[string]any); ok {
-					if m["type"] == "toolCall" && m["name"] == toolName {
-						return true
-					}
-				}
-			}
-		}
-	}
-	return false
-}
-
-func matchesSearch(evt *EventWithMessage, search string) bool {
-	searchLower := strings.ToLower(search)
-
-	if evt.Message != nil {
-		if matchesContentSearch(evt.Message.Content, searchLower) {
-			return true
-		}
-	}
-
-	if strings.Contains(strings.ToLower(evt.Type), searchLower) {
-		return true
-	}
-	if evt.CustomType != "" && strings.Contains(strings.ToLower(evt.CustomType), searchLower) {
-		return true
-	}
-
-	return false
-}
-
-func matchesContentSearch(content any, searchLower string) bool {
-	switch c := content.(type) {
-	case string:
-		return strings.Contains(strings.ToLower(c), searchLower)
-	case []any:
-		for _, item := range c {
-			if m, ok := item.(map[string]any); ok {
-				if text, ok := m["text"].(string); ok {
-					if strings.Contains(strings.ToLower(text), searchLower) {
-						return true
-					}
-				}
-				if name, ok := m["name"].(string); ok {
-					if strings.Contains(strings.ToLower(name), searchLower) {
-						return true
-					}
-				}
-			}
-		}
-	}
-	return false
 }

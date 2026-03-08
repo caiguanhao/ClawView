@@ -117,35 +117,10 @@ func sessionHandler(cfg *config.Config) gin.HandlerFunc {
 		// Validate and bound query parameters
 		offset := getBoundedInt(c, "offset", 0, 0, 1000000)
 		limit := getBoundedInt(c, "limit", cfg.Limits.PageSize, 1, 1000)
-		search := c.Query("search")
-		if len(search) > 1000 {
-			search = search[:1000]
-		}
-
-		// Validate timestamp formats
-		startTime := c.Query("startTime")
-		endTime := c.Query("endTime")
-		if startTime != "" && !isValidTimestamp(startTime) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "invalid startTime format, expected ISO8601",
-			})
-			return
-		}
-		if endTime != "" && !isValidTimestamp(endTime) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "invalid endTime format, expected ISO8601",
-			})
-			return
-		}
 
 		opts := parser.FilterOptions{
-			Offset:    offset,
-			Limit:     limit,
-			EventType: c.Query("eventType"),
-			ToolName:  c.Query("toolName"),
-			Search:    search,
-			StartTime: startTime,
-			EndTime:   endTime,
+			Offset: offset,
+			Limit:  limit,
 		}
 
 		info, err := parser.ParseSessionFile(filePath, opts)
@@ -210,35 +185,10 @@ func exportHandler(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		// Parse with same filters and validation as session endpoint
-		search := c.Query("search")
-		if len(search) > 1000 {
-			search = search[:1000]
-		}
-
-		startTime := c.Query("startTime")
-		endTime := c.Query("endTime")
-		if startTime != "" && !isValidTimestamp(startTime) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "invalid startTime format, expected ISO8601",
-			})
-			return
-		}
-		if endTime != "" && !isValidTimestamp(endTime) {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error": "invalid endTime format, expected ISO8601",
-			})
-			return
-		}
-
+		// Parse with pagination only
 		opts := parser.FilterOptions{
-			Offset:    0, // Export all matching events
-			Limit:     cfg.Limits.MaxSearchResults,
-			EventType: c.Query("eventType"),
-			ToolName:  c.Query("toolName"),
-			Search:    search,
-			StartTime: startTime,
-			EndTime:   endTime,
+			Offset: 0, // Export all events
+			Limit:  cfg.Limits.MaxSearchResults,
 		}
 
 		info, err := parser.ParseSessionFile(filePath, opts)
@@ -274,20 +224,6 @@ func getBoundedInt(c *gin.Context, key string, defaultVal, min, max int) int {
 			if i > max {
 				return max
 			}
-			return i
-		}
-	}
-	return defaultVal
-}
-
-func isValidTimestamp(ts string) bool {
-	_, err := time.Parse(time.RFC3339, ts)
-	return err == nil
-}
-
-func getQueryInt(c *gin.Context, key string, defaultVal int) int {
-	if v := c.Query(key); v != "" {
-		if i, err := strconv.Atoi(v); err == nil {
 			return i
 		}
 	}

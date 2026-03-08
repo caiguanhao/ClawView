@@ -23,8 +23,8 @@ func GeneratePDF(w io.Writer, info *parser.SessionInfo) error {
 	// Metadata
 	pdf.SetFont("Helvetica", "", 9)
 	pdf.SetTextColor(100, 100, 100)
-	pdf.CellFormat(0, 5, fmt.Sprintf("File: %s | Size: %d bytes | Lines: %d",
-		info.FilePath, info.FileSize, info.TotalLines), "", 1, "L", false, 0, "")
+	pdf.CellFormat(0, 5, fmt.Sprintf("Size: %d bytes | Lines: %d",
+		info.FileSize, info.TotalLines), "", 1, "L", false, 0, "")
 	pdf.CellFormat(0, 5, fmt.Sprintf("Generated: %s", time.Now().UTC().Format(time.RFC3339)), "", 1, "L", false, 0, "")
 	pdf.Ln(4)
 
