@@ -101,3 +101,18 @@
 - Implemented: Content extraction for event cards and details modal (features 84-97)
 - Files changed: frontend/src/utils/contentExtractor.ts, frontend/src/components/DetailsModal.tsx, frontend/src/components/EventCard.tsx
 - Notes: Added contentExtractor utility that extracts human-readable content from all event types (user messages, assistant text/tool calls, tool results, session, custom, thinking_level_change, error, unknown). EventCard now shows concise content preview instead of raw JSON. Added DetailsModal with syntax-highlighted JSON tree (expanded by default), copy entire JSON, backdrop click to close. All 14 new features (84-97) implemented. Frontend builds cleanly.
+## 2026-03-08T10:00:00Z
+- Implemented: User message displays role badge
+- Files changed: (already implemented in EventCard.tsx)
+- Notes: Role badge feature was already implemented with getRoleBadge() function. Verified frontend builds successfully. Feature marked as passing.
+
+## 2026-03-08T10:30:00Z
+- Implemented: User message content is rendered as markdown
+- Files changed: frontend/src/components/Markdown.tsx, frontend/src/components/EventCard.tsx, frontend/tailwind.config.js, frontend/package.json
+- Notes: Installed react-markdown, remark-gfm, rehype-highlight, @tailwindcss/typography. Created Markdown component with syntax highlighting. EventCard now renders message content as markdown with support for paragraphs, code blocks, links, lists, blockquotes, and headings. Frontend builds successfully.
+
+## 2026-03-08T10:45:00Z
+- Implemented: Tool call badges, argument key badges, full markdown for tool results
+- Files changed: frontend/src/utils/contentExtractor.ts, frontend/src/components/EventCard.tsx
+- Notes: Updated contentExtractor to return structured toolCalls array. EventCard renders tool name in orange badge, argument keys in grey badges with values. Tool results no longer truncated - full markdown rendering. Also marked assistant role badge, assistant markdown, and tool result badge features as passing (they were already implemented). All 106/106 features now passing.
+
