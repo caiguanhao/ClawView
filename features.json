@@ -1048,7 +1048,7 @@
       "Verify markdown formatting (bold, italic, code, links) is applied",
       "Verify each text block is rendered as a separate paragraph"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
