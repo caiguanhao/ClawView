@@ -59,6 +59,20 @@ ClawView is a web application for viewing and analyzing OpenClaw session JSONL f
 - **Large file handling**: Stream and process files >100MB efficiently
 - **Pagination**: Configurable page size for event batches
 
+### Real-time Updates
+- **File watching with SSE**: Use filesystem watching (fsnotify in Go) to detect file changes and push notifications via Server-Sent Events
+- **SSE connection**: Establish persistent SSE connection to `/api/session/:sessionId/watch` endpoint
+- **Push notifications**: Backend pushes events when file changes are detected (new lines added)
+- **Always-visible notification bar**: Fixed bar at the bottom of the page with different states:
+  - **Connected, no new events**: "Watching for new events..." with a pulse/spinner icon
+  - **Connected, new events available**: "X new events available - Click to load" with a badge showing count
+  - **Disconnected**: "Disconnected - Click to refresh" as a clickable refresh button
+- **Manual load**: Click the notification bar to append new events to the end of the current list (no page refresh)
+- **Incremental loading**: Only fetch events added since the last known event (using line number/offset)
+- **Connection management**: Auto-reconnect on connection loss with exponential backoff
+- **Fallback to polling**: If SSE is not supported or fails, fall back to polling every 5 seconds
+- **Visual states**: Use color coding (green for connected, yellow for new events, red/gray for disconnected)
+
 ## Technical Architecture
 
 ### Frontend
@@ -71,12 +85,15 @@ ClawView is a web application for viewing and analyzing OpenClaw session JSONL f
 - **Markdown rendering**: react-markdown or marked.js for rendering message content
 - **Syntax highlighting**: Prism.js or highlight.js for code blocks in markdown
 - **PDF generation**: jsPDF or react-pdf
+- **SSE client**: Native EventSource API with reconnection logic
 
 ### Backend
 - **Language**: Go 1.21+
 - **Web framework**: Gin or Echo
 - **API design**: RESTful JSON API
 - **File handling**: Streaming JSONL parser for large files
+- **File watching**: fsnotify library for detecting file changes
+- **SSE support**: Server-Sent Events for real-time push notifications
 - **CORS**: Enabled for local development
 
 ### API Endpoints
@@ -113,6 +130,43 @@ Query parameters:
 - `search` (string): Full-text search query
 - `startTime` (ISO8601): Filter events after this timestamp
 - `endTime` (ISO8601): Filter events before this timestamp
+
+#### GET /api/session/:sessionId/check
+Check for new events since a given offset (for polling fallback)
+```json
+{
+  "sessionId": "abc123",
+  "currentTotalLines": 180,
+  "newEventCount": 30,
+  "hasNewEvents": true
+}
+```
+
+Query parameters:
+- `lastOffset` (int): Last known line number (required)
+
+#### GET /api/session/:sessionId/watch
+Server-Sent Events endpoint for real-time file change notifications
+
+**SSE Event Format:**
+```
+event: update
+data: {"sessionId":"abc123","currentTotalLines":180,"newEventCount":30}
+
+event: error
+data: {"error":"File not found"}
+
+event: ping
+data: {"timestamp":"2026-03-08T12:00:00Z"}
+```
+
+Query parameters:
+- `lastOffset` (int): Last known line number (required)
+
+**SSE Events:**
+- `update`: Sent when new events are detected in the file
+- `error`: Sent when an error occurs (file deleted, permission denied, etc.)
+- `ping`: Sent every 30 seconds to keep connection alive
 
 #### GET /api/session/:sessionId/export
 Exports session data as PDF
@@ -309,6 +363,10 @@ Single-page application with:
 - `ScrollArea`: Scrollable event list
 - `Collapsible`: Expandable JSON trees
 - `Toast`: Success/error notifications
+- `Alert`: Always-visible fixed notification bar at bottom with three states:
+  - Connected idle: "Watching for new events..." (green/blue, with pulse icon)
+  - Connected with updates: "X new events available - Click to load" (yellow/orange, with badge)
+  - Disconnected: "Disconnected - Click to refresh" (red/gray, clickable button)
 - Markdown renderer: For rendering message content with full markdown support (code blocks, lists, links, etc.)
 
 ### Responsive Design
@@ -328,11 +386,18 @@ HOST=0.0.0.0                          # Optional: Server host (default: 0.0.0.0)
 MAX_FILE_SIZE=1073741824              # Optional: Max file size in bytes (default: 1GB)
 PAGE_SIZE=100                         # Optional: Events per page (default: 100)
 CORS_ORIGIN=http://localhost:5173     # Optional: CORS origin (default: *)
+SSE_ENABLED=true                      # Optional: Enable SSE for real-time updates (default: true)
+SSE_PING_INTERVAL=30000               # Optional: SSE ping interval in ms (default: 30000)
+POLL_INTERVAL=5000                    # Optional: Fallback polling interval in ms (default: 5000)
 ```
 
 **Frontend (React):**
 ```bash
 VITE_API_URL=http://localhost:8080    # Backend API URL
+VITE_SSE_ENABLED=true                 # Enable SSE for real-time updates (default: true)
+VITE_POLL_INTERVAL=5000               # Fallback polling interval in ms (default: 5000)
+VITE_SSE_RECONNECT_DELAY=1000         # Initial SSE reconnect delay in ms (default: 1000)
+VITE_SSE_MAX_RECONNECT_DELAY=30000    # Max SSE reconnect delay in ms (default: 30000)
 ```
 
 ### Configuration File
@@ -347,6 +412,10 @@ limits:
   max_file_size: 1073741824  # 1GB
   page_size: 100
   max_search_results: 1000
+realtime:
+  sse_enabled: true
+  sse_ping_interval: 30000  # 30 seconds
+  poll_interval: 5000       # Fallback polling interval
 ```
 
 ## Error Handling
@@ -385,6 +454,10 @@ limits:
 4. **Concurrent access**: Read-only access, no locking needed
 5. **Malformed timestamps**: Display raw value, don't crash
 6. **Missing required fields**: Show "N/A" or placeholder values
+7. **File deleted during watch**: Close SSE connection, show error notification
+8. **File renamed/moved**: Detect via fsnotify, close connection gracefully
+9. **Multiple clients watching same file**: Each client gets independent SSE connection
+10. **Network interruption**: Auto-reconnect with exponential backoff, fall back to polling if SSE fails repeatedly
 
 ## Security Considerations
 
@@ -415,17 +488,21 @@ limits:
    - Filtering and search algorithms
    - Path validation and security
    - Error handling
+   - File watching and SSE event generation
 
 2. **Integration tests**:
    - API endpoint responses
    - File streaming and pagination
    - Filter combinations
    - Export functionality
+   - SSE connection lifecycle (connect, update, disconnect, reconnect)
+   - File change detection and notification delivery
 
 3. **Test fixtures**:
    - Sample JSONL files with various event types
    - Edge cases (empty files, malformed JSON, huge files)
    - Security test cases (path traversal attempts)
+   - File modification scenarios (append, truncate, delete, rename)
 
 ### Test Coverage Target
 - Minimum 80% code coverage for backend
@@ -521,7 +598,6 @@ server {
 - `docker-compose.example.yml`: Docker deployment example (optional)
 
 ## Future Enhancements (Out of Scope)
-- Real-time updates via WebSocket
 - Session list/browse functionality
 - Multi-session comparison
 - Advanced analytics (token usage, cost tracking)
@@ -531,6 +607,7 @@ server {
 - Dark mode toggle
 - Keyboard shortcuts
 - Session tree visualization (parent/child relationships)
+- WebSocket-based bidirectional communication (currently using SSE for server-to-client push)
 
 ## Success Criteria
 1. Successfully load and display any valid OpenClaw session JSONL file
