@@ -249,3 +249,148 @@ func TestWatchEndpointMissingLastOffset(t *testing.T) {
 		t.Errorf("expected status 400, got %d", w.Code)
 	}
 }
+
+func TestResolveSessionFileWithTimestampSuffix(t *testing.T) {
+	cfg := fixtureConfig()
+	fixturesDir := cfg.JSONLDir
+
+	// Create a test session file with timestamp suffix
+	testSessionID := "timestamp-test"
+	suffixedFile := filepath.Join(fixturesDir, testSessionID+".jsonl.reset.2026-03-09T04-43-02.804Z")
+
+	// Create the suffixed file
+	if err := os.WriteFile(suffixedFile, []byte(`{"type":"session_start"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create test file: %v", err)
+	}
+	defer os.Remove(suffixedFile)
+
+	// Test that the suffixed file can be resolved
+	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	if err != nil {
+		t.Errorf("expected to resolve suffixed file, got error: %v", err)
+	}
+	if resolvedPath != suffixedFile {
+		t.Errorf("expected path %s, got %s", suffixedFile, resolvedPath)
+	}
+}
+
+func TestResolveSessionFileExactMatchPriority(t *testing.T) {
+	cfg := fixtureConfig()
+	fixturesDir := cfg.JSONLDir
+
+	testSessionID := "priority-test"
+	exactFile := filepath.Join(fixturesDir, testSessionID+".jsonl")
+	suffixedFile := filepath.Join(fixturesDir, testSessionID+".jsonl.reset.2026-03-09T04-43-02.804Z")
+
+	// Create both exact and suffixed files
+	if err := os.WriteFile(exactFile, []byte(`{"type":"exact"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create exact file: %v", err)
+	}
+	defer os.Remove(exactFile)
+
+	if err := os.WriteFile(suffixedFile, []byte(`{"type":"suffixed"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create suffixed file: %v", err)
+	}
+	defer os.Remove(suffixedFile)
+
+	// Test that exact match is preferred
+	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	if err != nil {
+		t.Errorf("expected to resolve file, got error: %v", err)
+	}
+	if resolvedPath != exactFile {
+		t.Errorf("expected exact match %s, got %s", exactFile, resolvedPath)
+	}
+}
+
+func TestResolveSessionFileMostRecentSuffix(t *testing.T) {
+	cfg := fixtureConfig()
+	fixturesDir := cfg.JSONLDir
+
+	testSessionID := "recent-test"
+	olderFile := filepath.Join(fixturesDir, testSessionID+".jsonl.reset.2026-03-09T04-43-02.804Z")
+	newerFile := filepath.Join(fixturesDir, testSessionID+".jsonl.reset.2026-03-09T05-00-00.000Z")
+
+	// Create multiple suffixed files
+	if err := os.WriteFile(olderFile, []byte(`{"type":"older"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create older file: %v", err)
+	}
+	defer os.Remove(olderFile)
+
+	if err := os.WriteFile(newerFile, []byte(`{"type":"newer"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create newer file: %v", err)
+	}
+	defer os.Remove(newerFile)
+
+	// Test that most recent (lexicographically last) is selected
+	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	if err != nil {
+		t.Errorf("expected to resolve file, got error: %v", err)
+	}
+	if resolvedPath != newerFile {
+		t.Errorf("expected newer file %s, got %s", newerFile, resolvedPath)
+	}
+}
+
+func TestGetSessionWithTimestampSuffix(t *testing.T) {
+	cfg := fixtureConfig()
+	fixturesDir := cfg.JSONLDir
+	r := setupRouter(cfg)
+
+	testSessionID := "api-timestamp-test"
+	suffixedFile := filepath.Join(fixturesDir, testSessionID+".jsonl.reset.2026-03-09T04-43-02.804Z")
+
+	// Create a suffixed file with valid JSONL content
+	content := `{"type":"session_start","timestamp":"2026-03-09T04:43:02.804Z"}` + "\n"
+	if err := os.WriteFile(suffixedFile, []byte(content), 0644); err != nil {
+		t.Fatalf("failed to create test file: %v", err)
+	}
+	defer os.Remove(suffixedFile)
+
+	// Test API endpoint with suffixed file
+	w := httptest.NewRecorder()
+	req, _ := http.NewRequest("GET", "/api/session/"+testSessionID, nil)
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Errorf("expected status 200, got %d", w.Code)
+	}
+
+	var resp map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("failed to parse response: %v", err)
+	}
+
+	if resp["sessionId"] != testSessionID {
+		t.Errorf("expected sessionId '%s', got %v", testSessionID, resp["sessionId"])
+	}
+}
+
+func TestResolveSessionFileAgentPathWithSuffix(t *testing.T) {
+	cfg := fixtureConfig()
+	fixturesDir := cfg.JSONLDir
+
+	testSessionID := "agent-suffix-test"
+	agentDir := filepath.Join(fixturesDir, "agents", "test-agent", "sessions")
+	suffixedFile := filepath.Join(agentDir, testSessionID+".jsonl.reset.2026-03-09T04-43-02.804Z")
+
+	// Create agent directory structure
+	if err := os.MkdirAll(agentDir, 0755); err != nil {
+		t.Fatalf("failed to create agent directory: %v", err)
+	}
+	defer os.RemoveAll(filepath.Join(fixturesDir, "agents"))
+
+	// Create suffixed file in agent path
+	if err := os.WriteFile(suffixedFile, []byte(`{"type":"agent_session"}`+"\n"), 0644); err != nil {
+		t.Fatalf("failed to create agent file: %v", err)
+	}
+
+	// Test that agent path with suffix can be resolved
+	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	if err != nil {
+		t.Errorf("expected to resolve agent suffixed file, got error: %v", err)
+	}
+	if resolvedPath != suffixedFile {
+		t.Errorf("expected path %s, got %s", suffixedFile, resolvedPath)
+	}
+}

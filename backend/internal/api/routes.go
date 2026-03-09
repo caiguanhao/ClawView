@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"time"
 
@@ -50,18 +51,59 @@ func configHandler(cfg *config.Config) gin.HandlerFunc {
 	}
 }
 
+// resolveSessionFile finds the JSONL file for a given session ID.
+// It supports both exact matches and files with timestamp suffixes (e.g., .reset.2026-03-09T04-43-02.804Z).
+//
+// Resolution order:
+// 1. Direct exact match: {JSONL_DIR}/{sessionId}.jsonl
+// 2. Direct with suffix: {JSONL_DIR}/{sessionId}.jsonl.* (most recent)
+// 3. Agent exact match: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl
+// 4. Agent with suffix: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl.* (most recent)
+//
+// When multiple suffixed files exist, the most recent (lexicographically last) is selected.
 func resolveSessionFile(cfg *config.Config, sessionID string) (string, error) {
-	// Try direct path: {JSONL_DIR}/{sessionId}.jsonl
+	// Helper function to select the best match from candidates
+	// Prefers exact match (no suffix), then most recent timestamp
+	selectBestMatch := func(candidates []string, exactMatch string) string {
+		if len(candidates) == 0 {
+			return ""
+		}
+		// Check if exact match exists in candidates
+		for _, c := range candidates {
+			if c == exactMatch {
+				return exactMatch
+			}
+		}
+		// Sort to get most recent timestamp last
+		sort.Strings(candidates)
+		return candidates[len(candidates)-1]
+	}
+
+	// 1. Try direct exact match first
 	directPath := filepath.Join(cfg.JSONLDir, sessionID+".jsonl")
 	if _, err := os.Stat(directPath); err == nil {
 		return directPath, nil
 	}
 
-	// Try agent paths: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl
-	pattern := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl")
-	matches, err := filepath.Glob(pattern)
-	if err == nil && len(matches) > 0 {
+	// 2. Try direct path with suffix pattern
+	directPattern := filepath.Join(cfg.JSONLDir, sessionID+".jsonl.*")
+	if matches, err := filepath.Glob(directPattern); err == nil && len(matches) > 0 {
+		return selectBestMatch(matches, directPath), nil
+	}
+
+	// 3. Try agent exact match
+	agentPath := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl")
+	if matches, err := filepath.Glob(agentPath); err == nil && len(matches) > 0 {
 		return matches[0], nil
+	}
+
+	// 4. Try agent path with suffix pattern
+	agentPattern := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl.*")
+	if matches, err := filepath.Glob(agentPattern); err == nil && len(matches) > 0 {
+		// For agent paths, we need to construct the exact match path for comparison
+		// Since we don't know which agent directory, just sort and return the last
+		sort.Strings(matches)
+		return matches[len(matches)-1], nil
 	}
 
 	return "", fmt.Errorf("session not found: %s", sessionID)
