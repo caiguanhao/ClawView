@@ -7,7 +7,7 @@ function App() {
     <ToastProvider>
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
         <Routes>
-          <Route path="/" element={<SessionView />} />
+          <Route path="/session/" element={<SessionView />} />
           <Route path="/session/:sessionId" element={<SessionView />} />
         </Routes>
       </div>

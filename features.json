@@ -801,11 +801,11 @@
   },
   {
     "category": "setup",
-    "description": "Frontend reads API URL from VITE_API_URL",
+    "description": "Frontend uses /session/api/ prefix with Vite proxy",
     "steps": [
-      "Set VITE_API_URL=http://localhost:9000 in .env",
+      "Configure Vite proxy to forward /session/api/ to backend",
       "Build frontend",
-      "Verify frontend makes requests to http://localhost:9000"
+      "Verify frontend makes requests to /session/api/"
     ],
     "passes": true
   },

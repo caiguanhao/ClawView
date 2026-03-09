@@ -39,7 +39,6 @@ export function useSSE({
     lastOffsetRef.current = lastOffset
   }, [lastOffset])
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
   const sseEnabled = (import.meta.env.VITE_SSE_ENABLED ?? 'true') !== 'false'
 
   const cleanup = useCallback(() => {
@@ -61,7 +60,7 @@ export function useSSE({
     if (!sessionId) return
     try {
       const resp = await fetch(
-        `${apiUrl}/api/session/${sessionId}/check?lastOffset=${lastOffsetRef.current}`
+        `/session/api/session/${sessionId}/check?lastOffset=${lastOffsetRef.current}`
       )
       if (!resp.ok) return
       const data = await resp.json()
@@ -72,7 +71,7 @@ export function useSSE({
     } catch {
       // polling failure is silent
     }
-  }, [sessionId, apiUrl])
+  }, [sessionId])
 
   const startPolling = useCallback(() => {
     if (pollTimerRef.current) return
@@ -84,7 +83,7 @@ export function useSSE({
 
     cleanup()
 
-    const url = `${apiUrl}/api/session/${sessionId}/watch?lastOffset=${lastOffsetRef.current}`
+    const url = `/session/api/session/${sessionId}/watch?lastOffset=${lastOffsetRef.current}`
     const es = new EventSource(url)
     eventSourceRef.current = es
 
@@ -133,7 +132,7 @@ export function useSSE({
     es.onerror = () => {
       // handled by error event listener above
     }
-  }, [sessionId, enabled, sseEnabled, apiUrl, cleanup, reconnectDelay, maxReconnectDelay, startPolling])
+  }, [sessionId, enabled, sseEnabled, cleanup, reconnectDelay, maxReconnectDelay, startPolling])
 
   const loadNewEvents = useCallback(() => {
     setNewEventCount(0)

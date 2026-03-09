@@ -393,7 +393,6 @@ POLL_INTERVAL=5000                    # Optional: Fallback polling interval in m
 
 **Frontend (React):**
 ```bash
-VITE_API_URL=http://localhost:8080    # Backend API URL
 VITE_SSE_ENABLED=true                 # Enable SSE for real-time updates (default: true)
 VITE_POLL_INTERVAL=5000               # Fallback polling interval in ms (default: 5000)
 VITE_SSE_RECONNECT_DELAY=1000         # Initial SSE reconnect delay in ms (default: 1000)

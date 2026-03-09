@@ -368,7 +368,8 @@ EOF
 
 # .env.example
 [ -f frontend/.env.example ] || cat <<'EOF' > frontend/.env.example
-VITE_API_URL=http://localhost:8080
+# Frontend Environment Variables
+# Copy this file to .env and adjust values as needed
 EOF
 
 echo "✅ Frontend skeleton files created"

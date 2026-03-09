@@ -106,12 +106,9 @@ limits:
 
 ### Frontend Configuration
 
-Create a `.env` file in the frontend directory:
+The frontend uses `/session/api/` prefix for all API calls, which is proxied to the backend through Vite's dev server configuration.
 
 ```
-VITE_API_URL=http://localhost:8080
-```
-
 ## API Endpoints
 
 - `GET /api/health` - Health check

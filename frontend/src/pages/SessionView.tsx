@@ -42,11 +42,10 @@ export default function SessionView() {
     setError(null)
     setIsNetworkError(false)
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080'
       const params = new URLSearchParams()
       if (offset > 0) params.append('offset', offset.toString())
 
-      const url = `${apiUrl}/api/session/${sessionId}${params.toString() ? '?' + params.toString() : ''}`
+      const url = `/session/api/session/${sessionId}${params.toString() ? '?' + params.toString() : ''}`
       const response = await fetch(url)
 
       if (!response.ok) {
