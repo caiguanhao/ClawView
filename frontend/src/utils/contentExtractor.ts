@@ -11,6 +11,7 @@ export interface ExtractedContent {
   label: string
   text: string
   toolCalls?: ToolCallInfo[]
+  thinking?: string
 }
 
 export function extractContent(event: any): ExtractedContent {
@@ -83,25 +84,29 @@ function extractMessageContent(event: any): ExtractedContent {
 
     const textBlocks = content.filter((c: any) => c.type === 'text')
     const toolCalls = content.filter((c: any) => c.type === 'toolCall')
+    const thinkingBlocks = content.filter((c: any) => c.type === 'thinking')
 
     const textContent = textBlocks.map((b: any) => b.text || '').join('\n')
+    const thinkingContent = thinkingBlocks.map((b: any) => b.thinking || '').join('\n')
+
+    const result: ExtractedContent = {
+      label: 'Assistant',
+      text: textContent,
+    }
+
+    if (thinkingContent) {
+      result.thinking = thinkingContent
+    }
 
     if (toolCalls.length > 0) {
       const toolCallInfos: ToolCallInfo[] = toolCalls.map((tc: any) => ({
         name: tc.name || 'unknown',
         arguments: tc.arguments || {},
       }))
-      return {
-        label: 'Assistant',
-        text: textContent,
-        toolCalls: toolCallInfos,
-      }
+      result.toolCalls = toolCallInfos
     }
 
-    return {
-      label: 'Assistant',
-      text: textContent,
-    }
+    return result
   }
 
   if (role === 'toolResult') {

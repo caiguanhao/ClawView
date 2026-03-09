@@ -135,6 +135,22 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
           </div>
         )}
 
+        {/* Thinking content */}
+        {content.thinking && (
+          <div className="mt-2 mb-2">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-semibold text-purple-600 dark:text-purple-400">
+                💭 Thinking
+              </span>
+            </div>
+            <div className="text-sm text-slate-700 dark:text-slate-300 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded p-3 whitespace-pre-wrap break-words">
+              {isTruncated && !expanded
+                ? content.thinking.substring(0, 500) + (content.thinking.length > 500 ? '...' : '')
+                : content.thinking}
+            </div>
+          </div>
+        )}
+
         {/* Tool calls table */}
         {content.toolCalls && content.toolCalls.length > 0 && (
           <div className="mt-2 overflow-x-auto">

@@ -5,6 +5,7 @@ A web-based viewer for OpenClaw session JSONL files with filtering, search, and 
 ## Features
 
 - View OpenClaw session events in a clean, organized interface
+- Display assistant thinking content with visual distinction
 - Filter events by type, tool name, time range, and text search
 - Export sessions to PDF with syntax highlighting
 - Dark mode support
