@@ -87,11 +87,18 @@ export default function SessionView() {
   }
 
   const handleLoadNewEvents = useCallback(() => {
-    if (data) {
-      fetchSession(data.totalLines, true)
-    }
-    loadNewEvents()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    setTimeout(() => {
+      if (data) {
+        fetchSession(data.totalLines, true)
+      }
+      loadNewEvents()
+    }, 200)
   }, [data, loadNewEvents])
+
+  const scrollToEnd = useCallback(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  }, [])
 
   const handleReconnect = useCallback(() => {
     if (sessionId) {
@@ -202,12 +209,23 @@ export default function SessionView() {
       </div>
 
       {sessionId && data && !loading && !error && (
-        <NotificationBar
-          connectionState={connectionState}
-          newEventCount={newEventCount}
-          onLoadNew={handleLoadNewEvents}
-          onReconnect={handleReconnect}
-        />
+        <>
+          <NotificationBar
+            connectionState={connectionState}
+            newEventCount={newEventCount}
+            onLoadNew={handleLoadNewEvents}
+            onReconnect={handleReconnect}
+          />
+          <button
+            onClick={scrollToEnd}
+            className="fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white rounded-full p-3 shadow-lg transition-colors"
+            aria-label="Scroll to end"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </button>
+        </>
       )}
     </div>
   )

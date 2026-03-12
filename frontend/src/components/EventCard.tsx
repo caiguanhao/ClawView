@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Copy, Check, ChevronDown, ChevronUp, FileText } from 'lucide-react'
+import { Copy, Check, FileText } from 'lucide-react'
 import { useToast } from './ToastContainer'
 import { extractContent } from '../utils/contentExtractor'
 import DetailsModal from './DetailsModal'
@@ -14,8 +14,8 @@ const MAX_CONTENT_SIZE = 100 * 1024 // 100KB threshold for truncation
 
 export default function EventCard({ event, lineNumber }: EventCardProps) {
   const [copied, setCopied] = useState(false)
-  const [expanded, setExpanded] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
+  const [showMarkdown, setShowMarkdown] = useState(false)
   const { showToast } = useToast()
 
   const { isTruncated, fullSize } = useMemo(() => {
@@ -93,6 +93,15 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
           </div>
 
           <div className="flex items-center gap-1">
+            {event.type === 'message' && content.text && (
+              <button
+                onClick={() => setShowMarkdown(!showMarkdown)}
+                className={`px-2 py-1 text-xs rounded transition-colors ${showMarkdown ? 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300' : 'hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400'}`}
+                title={showMarkdown ? 'Show plain text' : 'Convert to markdown'}
+              >
+                {showMarkdown ? 'Markdown' : 'Convert to Markdown'}
+              </button>
+            )}
             <button
               onClick={() => setShowDetails(true)}
               className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors"
@@ -114,27 +123,6 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
           </div>
         </div>
 
-        {/* Extracted content preview */}
-        {content.text && (
-          <div className="mt-1 mb-2">
-            {event.type === 'message' ? (
-              <div className="text-sm text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert max-w-none">
-                <Markdown
-                  content={isTruncated && !expanded
-                    ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
-                    : content.text}
-                />
-              </div>
-            ) : (
-              <pre className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words font-mono bg-slate-50 dark:bg-slate-900 rounded p-2 max-h-40 overflow-hidden">
-                {isTruncated && !expanded
-                  ? content.text.substring(0, 500) + (content.text.length > 500 ? '...' : '')
-                  : content.text}
-              </pre>
-            )}
-          </div>
-        )}
-
         {/* Thinking content */}
         {content.thinking && (
           <div className="mt-2 mb-2">
@@ -143,11 +131,24 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
                 💭 Thinking
               </span>
             </div>
-            <div className="text-sm text-slate-700 dark:text-slate-300 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded p-3 whitespace-pre-wrap break-words">
-              {isTruncated && !expanded
-                ? content.thinking.substring(0, 500) + (content.thinking.length > 500 ? '...' : '')
-                : content.thinking}
+            <div className="text-sm text-slate-700 dark:text-slate-300 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded p-3 whitespace-pre-wrap break-words max-h-[500px] overflow-auto">
+              {content.thinking}
             </div>
+          </div>
+        )}
+
+        {/* Extracted content preview */}
+        {content.text && (
+          <div className="mt-1 mb-2">
+            {event.type === 'message' && showMarkdown ? (
+              <div className="text-sm text-slate-700 dark:text-slate-300 prose prose-sm dark:prose-invert max-w-none max-h-[500px] overflow-auto">
+                <Markdown content={content.text} />
+              </div>
+            ) : (
+              <div className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words bg-slate-50 dark:bg-slate-900 rounded p-2 max-h-[500px] overflow-auto">
+                {content.text}
+              </div>
+            )}
           </div>
         )}
 
@@ -213,22 +214,9 @@ export default function EventCard({ event, lineNumber }: EventCardProps) {
 
         {isTruncated && (
           <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
-            >
-              {expanded ? (
-                <>
-                  <ChevronUp className="w-4 h-4" />
-                  Show less
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="w-4 h-4" />
-                  View full content
-                </>
-              )}
-            </button>
+            <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+              Large content ({fullSize})
+            </span>
           </div>
         )}
       </div>
