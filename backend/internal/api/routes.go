@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/clawview/backend/internal/agent"
-	"github.com/clawview/backend/internal/config"
-	"github.com/clawview/backend/internal/middleware"
-	"github.com/clawview/backend/internal/parser"
-	"github.com/clawview/backend/internal/watcher"
+	"github.com/caiguanhao/ClawView/backend/internal/agent"
+	"github.com/caiguanhao/ClawView/backend/internal/config"
+	"github.com/caiguanhao/ClawView/backend/internal/middleware"
+	"github.com/caiguanhao/ClawView/backend/internal/parser"
+	"github.com/caiguanhao/ClawView/backend/internal/watcher"
 	"github.com/gin-gonic/gin"
 )
 

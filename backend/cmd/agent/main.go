@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/clawview/backend/internal/agent"
-	"github.com/clawview/backend/internal/parser"
-	"github.com/clawview/backend/internal/watcher"
+	"github.com/caiguanhao/ClawView/backend/internal/agent"
+	"github.com/caiguanhao/ClawView/backend/internal/parser"
+	"github.com/caiguanhao/ClawView/backend/internal/watcher"
 	"github.com/fsnotify/fsnotify"
 	"github.com/gorilla/websocket"
 )

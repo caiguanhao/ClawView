@@ -1,4 +1,4 @@
-module github.com/clawview/backend
+module github.com/caiguanhao/ClawView/backend
 
 go 1.21
 

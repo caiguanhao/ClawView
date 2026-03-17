@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/clawview/backend/internal/config"
-	"github.com/clawview/backend/internal/parser"
+	"github.com/caiguanhao/ClawView/backend/internal/config"
+	"github.com/caiguanhao/ClawView/backend/internal/parser"
 	"github.com/gin-gonic/gin"
 )
 

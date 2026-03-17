@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
-	"github.com/clawview/backend/internal/api"
-	"github.com/clawview/backend/internal/config"
+	"github.com/caiguanhao/ClawView/backend/internal/api"
+	"github.com/caiguanhao/ClawView/backend/internal/config"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )

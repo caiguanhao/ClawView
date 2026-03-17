@@ -1,6 +1,6 @@
 package agent
 
-import "github.com/clawview/backend/internal/parser"
+import "github.com/caiguanhao/ClawView/backend/internal/parser"
 
 // Message types for agent-server WebSocket communication.
 
