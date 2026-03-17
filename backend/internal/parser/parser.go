@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode/utf8"
 )
@@ -19,6 +21,48 @@ func ValidateSessionID(sessionID string) error {
 		return fmt.Errorf("invalid session ID: %s", sessionID)
 	}
 	return nil
+}
+
+// ResolveSessionFile finds the JSONL file for a session ID within dir.
+// It prefers an exact match (e.g. "abc.jsonl") and falls back to the
+// most recent suffixed file (e.g. "abc.jsonl.20260317").
+func ResolveSessionFile(dir, sessionID string) (string, error) {
+	exactName := sessionID + ".jsonl"
+	prefix := exactName + "."
+
+	var exact string
+	var suffixed []string
+
+	filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		name := d.Name()
+		if name == exactName {
+			exact = path
+		} else if strings.HasPrefix(name, prefix) {
+			suffixed = append(suffixed, path)
+		}
+		return nil
+	})
+
+	if exact != "" {
+		return exact, nil
+	}
+	if len(suffixed) > 0 {
+		sort.Strings(suffixed)
+		return suffixed[len(suffixed)-1], nil
+	}
+	return "", fmt.Errorf("session not found: %s", sessionID)
+}
+
+// ExtractSessionID returns the session ID from a filename like
+// "abc.jsonl" or "abc.jsonl.suffix". Returns empty string if not a JSONL file.
+func ExtractSessionID(filename string) string {
+	if idx := strings.Index(filename, ".jsonl"); idx > 0 {
+		return filename[:idx]
+	}
+	return ""
 }
 
 type Event struct {

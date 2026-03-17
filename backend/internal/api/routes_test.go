@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/clawview/backend/internal/config"
+	"github.com/clawview/backend/internal/parser"
 	"github.com/gin-gonic/gin"
 )
 
@@ -265,7 +266,7 @@ func TestResolveSessionFileWithTimestampSuffix(t *testing.T) {
 	defer os.Remove(suffixedFile)
 
 	// Test that the suffixed file can be resolved
-	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	resolvedPath, err := parser.ResolveSessionFile(cfg.JSONLDir, testSessionID)
 	if err != nil {
 		t.Errorf("expected to resolve suffixed file, got error: %v", err)
 	}
@@ -294,7 +295,7 @@ func TestResolveSessionFileExactMatchPriority(t *testing.T) {
 	defer os.Remove(suffixedFile)
 
 	// Test that exact match is preferred
-	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	resolvedPath, err := parser.ResolveSessionFile(cfg.JSONLDir, testSessionID)
 	if err != nil {
 		t.Errorf("expected to resolve file, got error: %v", err)
 	}
@@ -323,7 +324,7 @@ func TestResolveSessionFileMostRecentSuffix(t *testing.T) {
 	defer os.Remove(newerFile)
 
 	// Test that most recent (lexicographically last) is selected
-	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	resolvedPath, err := parser.ResolveSessionFile(cfg.JSONLDir, testSessionID)
 	if err != nil {
 		t.Errorf("expected to resolve file, got error: %v", err)
 	}
@@ -386,7 +387,7 @@ func TestResolveSessionFileAgentPathWithSuffix(t *testing.T) {
 	}
 
 	// Test that agent path with suffix can be resolved
-	resolvedPath, err := resolveSessionFile(cfg, testSessionID)
+	resolvedPath, err := parser.ResolveSessionFile(cfg.JSONLDir, testSessionID)
 	if err != nil {
 		t.Errorf("expected to resolve agent suffixed file, got error: %v", err)
 	}

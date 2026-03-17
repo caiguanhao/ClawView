@@ -6,11 +6,10 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"path/filepath"
-	"sort"
 	"strconv"
 	"time"
 
+	"github.com/clawview/backend/internal/agent"
 	"github.com/clawview/backend/internal/config"
 	"github.com/clawview/backend/internal/middleware"
 	"github.com/clawview/backend/internal/parser"
@@ -21,6 +20,14 @@ import (
 var hub = watcher.NewHub()
 
 func RegisterRoutes(r *gin.Engine, cfg *config.Config) {
+	var agentMgr *agent.Manager
+	if cfg.Agent.Enabled {
+		if cfg.Agent.Token == "" {
+			log.Println("WARNING: agent enabled without authentication token — any client can connect")
+		}
+		agentMgr = agent.NewManager(cfg.Agent.Token)
+	}
+
 	api := r.Group("/api")
 	{
 		api.GET("/health", healthHandler)
@@ -28,9 +35,13 @@ func RegisterRoutes(r *gin.Engine, cfg *config.Config) {
 
 		// Apply rate limiting: 100 requests per minute for session endpoint
 		sessionRL := middleware.RateLimit(100, time.Minute)
-		api.GET("/session/:sessionId", sessionRL, sessionHandler(cfg))
-		api.GET("/session/:sessionId/check", sessionRL, checkHandler(cfg))
-		api.GET("/session/:sessionId/watch", watchHandler(cfg))
+		api.GET("/session/:sessionId", sessionRL, sessionHandler(cfg, agentMgr))
+		api.GET("/session/:sessionId/check", sessionRL, checkHandler(cfg, agentMgr))
+		api.GET("/session/:sessionId/watch", watchHandler(cfg, agentMgr))
+
+		if cfg.Agent.Enabled {
+			api.GET("/ws/agent", agent.HandleWebSocket(agentMgr))
+		}
 	}
 }
 
@@ -52,64 +63,9 @@ func configHandler(cfg *config.Config) gin.HandlerFunc {
 }
 
 // resolveSessionFile finds the JSONL file for a given session ID.
-// It supports both exact matches and files with timestamp suffixes (e.g., .reset.2026-03-09T04-43-02.804Z).
-//
-// Resolution order:
-// 1. Direct exact match: {JSONL_DIR}/{sessionId}.jsonl
-// 2. Direct with suffix: {JSONL_DIR}/{sessionId}.jsonl.* (most recent)
-// 3. Agent exact match: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl
-// 4. Agent with suffix: {JSONL_DIR}/agents/*/sessions/{sessionId}.jsonl.* (most recent)
-//
-// When multiple suffixed files exist, the most recent (lexicographically last) is selected.
-func resolveSessionFile(cfg *config.Config, sessionID string) (string, error) {
-	// Helper function to select the best match from candidates
-	// Prefers exact match (no suffix), then most recent timestamp
-	selectBestMatch := func(candidates []string, exactMatch string) string {
-		if len(candidates) == 0 {
-			return ""
-		}
-		// Check if exact match exists in candidates
-		for _, c := range candidates {
-			if c == exactMatch {
-				return exactMatch
-			}
-		}
-		// Sort to get most recent timestamp last
-		sort.Strings(candidates)
-		return candidates[len(candidates)-1]
-	}
-
-	// 1. Try direct exact match first
-	directPath := filepath.Join(cfg.JSONLDir, sessionID+".jsonl")
-	if _, err := os.Stat(directPath); err == nil {
-		return directPath, nil
-	}
-
-	// 2. Try direct path with suffix pattern
-	directPattern := filepath.Join(cfg.JSONLDir, sessionID+".jsonl.*")
-	if matches, err := filepath.Glob(directPattern); err == nil && len(matches) > 0 {
-		return selectBestMatch(matches, directPath), nil
-	}
-
-	// 3. Try agent exact match
-	agentPath := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl")
-	if matches, err := filepath.Glob(agentPath); err == nil && len(matches) > 0 {
-		return matches[0], nil
-	}
-
-	// 4. Try agent path with suffix pattern
-	agentPattern := filepath.Join(cfg.JSONLDir, "agents", "*", "sessions", sessionID+".jsonl.*")
-	if matches, err := filepath.Glob(agentPattern); err == nil && len(matches) > 0 {
-		// For agent paths, we need to construct the exact match path for comparison
-		// Since we don't know which agent directory, just sort and return the last
-		sort.Strings(matches)
-		return matches[len(matches)-1], nil
-	}
-
-	return "", fmt.Errorf("session not found: %s", sessionID)
-}
-
-func sessionHandler(cfg *config.Config) gin.HandlerFunc {
+// It recursively searches JSONL_DIR for files matching {sessionId}.jsonl or {sessionId}.jsonl.*.
+// When multiple files exist, prefers exact .jsonl match, then the most recent suffixed file.
+func sessionHandler(cfg *config.Config, agentMgr *agent.Manager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		sessionID := c.Param("sessionId")
 
@@ -121,63 +77,99 @@ func sessionHandler(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		filePath, err := resolveSessionFile(cfg, sessionID)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{
-				"error":     "session not found",
+		// Try local file first
+		filePath, err := parser.ResolveSessionFile(cfg.JSONLDir, sessionID)
+		if err == nil {
+			// Local session - use existing logic
+			serveLocalSession(c, cfg, sessionID, filePath)
+			return
+		}
+
+		// Try remote agent
+		if agentMgr != nil && agentMgr.HasSession(sessionID) {
+			serveRemoteSession(c, agentMgr, sessionID)
+			return
+		}
+
+		c.JSON(http.StatusNotFound, gin.H{
+			"error":     "session not found",
+			"sessionId": sessionID,
+		})
+	}
+}
+
+func serveLocalSession(c *gin.Context, cfg *config.Config, sessionID, filePath string) {
+	// Check file permissions
+	stat, err := os.Stat(filePath)
+	if err != nil {
+		if os.IsPermission(err) {
+			c.JSON(http.StatusForbidden, gin.H{
+				"error":     "permission denied",
 				"sessionId": sessionID,
 			})
 			return
 		}
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":     "failed to read session file",
+			"sessionId": sessionID,
+		})
+		return
+	}
 
-		// Check file permissions
-		stat, err := os.Stat(filePath)
-		if err != nil {
-			if os.IsPermission(err) {
-				c.JSON(http.StatusForbidden, gin.H{
-					"error":     "permission denied",
-					"sessionId": sessionID,
-				})
-				return
-			}
-			c.JSON(http.StatusInternalServerError, gin.H{
-				"error":     "failed to read session file",
-				"sessionId": sessionID,
-			})
-			return
-		}
+	// Check file size
+	if stat.Size() > cfg.Limits.MaxFileSize {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{
+			"error":       "file too large",
+			"sessionId":   sessionID,
+			"fileSize":    stat.Size(),
+			"maxFileSize": cfg.Limits.MaxFileSize,
+		})
+		return
+	}
 
-		// Check file size
-		if stat.Size() > cfg.Limits.MaxFileSize {
-			c.JSON(http.StatusRequestEntityTooLarge, gin.H{
-				"error":       "file too large",
-				"sessionId":   sessionID,
-				"fileSize":    stat.Size(),
-				"maxFileSize": cfg.Limits.MaxFileSize,
-			})
-			return
-		}
+	// Validate and bound query parameters
+	offset := getBoundedInt(c, "offset", 0, 0, 1000000)
+	limit := getBoundedInt(c, "limit", cfg.Limits.PageSize, 1, 1000)
 
-		// Validate and bound query parameters
-		offset := getBoundedInt(c, "offset", 0, 0, 1000000)
-		limit := getBoundedInt(c, "limit", cfg.Limits.PageSize, 1, 1000)
+	opts := parser.FilterOptions{
+		Offset: offset,
+		Limit:  limit,
+	}
 
-		opts := parser.FilterOptions{
-			Offset: offset,
-			Limit:  limit,
-		}
+	info, err := parser.ParseSessionFile(filePath, opts)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error":     fmt.Sprintf("failed to parse session: %v", err),
+			"sessionId": sessionID,
+		})
+		return
+	}
 
-		info, err := parser.ParseSessionFile(filePath, opts)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{
-				"error":     fmt.Sprintf("failed to parse session: %v", err),
-				"sessionId": sessionID,
-			})
-			return
-		}
+	info.SessionID = sessionID
+	c.JSON(http.StatusOK, info)
+}
 
-		info.SessionID = sessionID
-		c.JSON(http.StatusOK, info)
+func serveRemoteSession(c *gin.Context, agentMgr *agent.Manager, sessionID string) {
+	offset := getBoundedInt(c, "offset", 0, 0, 1000000)
+	limit := getBoundedInt(c, "limit", 100, 1, 1000)
+
+	resp, err := agentMgr.RequestSession(sessionID, offset, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":     fmt.Sprintf("failed to fetch remote session: %v", err),
+			"sessionId": sessionID,
+		})
+		return
+	}
+
+	if resp.Data != nil {
+		resp.Data.SessionID = sessionID
+		c.JSON(http.StatusOK, resp.Data)
+	} else {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error":     "no data from agent",
+			"sessionId": sessionID,
+		})
 	}
 }
 
@@ -196,17 +188,11 @@ func getBoundedInt(c *gin.Context, key string, defaultVal, min, max int) int {
 	return defaultVal
 }
 
-func checkHandler(cfg *config.Config) gin.HandlerFunc {
+func checkHandler(cfg *config.Config, agentMgr *agent.Manager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		sessionID := c.Param("sessionId")
 		if err := parser.ValidateSessionID(sessionID); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid session ID"})
-			return
-		}
-
-		filePath, err := resolveSessionFile(cfg, sessionID)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
 			return
 		}
 
@@ -221,27 +207,49 @@ func checkHandler(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		totalLines, err := watcher.CountLines(filePath)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to count lines"})
+		// Try local file first
+		filePath, err := parser.ResolveSessionFile(cfg.JSONLDir, sessionID)
+		if err == nil {
+			totalLines, err := watcher.CountLines(filePath)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to count lines"})
+				return
+			}
+			newCount := totalLines - lastOffset
+			if newCount < 0 {
+				newCount = 0
+			}
+			c.JSON(http.StatusOK, gin.H{
+				"sessionId":         sessionID,
+				"currentTotalLines": totalLines,
+				"newEventCount":     newCount,
+				"hasNewEvents":      newCount > 0,
+			})
 			return
 		}
 
-		newCount := totalLines - lastOffset
-		if newCount < 0 {
-			newCount = 0
+		// Try remote agent
+		if agentMgr != nil {
+			if totalLines, ok := agentMgr.GetTotalLines(sessionID); ok {
+				newCount := totalLines - lastOffset
+				if newCount < 0 {
+					newCount = 0
+				}
+				c.JSON(http.StatusOK, gin.H{
+					"sessionId":         sessionID,
+					"currentTotalLines": totalLines,
+					"newEventCount":     newCount,
+					"hasNewEvents":      newCount > 0,
+				})
+				return
+			}
 		}
 
-		c.JSON(http.StatusOK, gin.H{
-			"sessionId":         sessionID,
-			"currentTotalLines": totalLines,
-			"newEventCount":     newCount,
-			"hasNewEvents":      newCount > 0,
-		})
+		c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
 	}
 }
 
-func watchHandler(cfg *config.Config) gin.HandlerFunc {
+func watchHandler(cfg *config.Config, agentMgr *agent.Manager) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !cfg.Realtime.SSEEnabled {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "SSE is disabled"})
@@ -254,12 +262,6 @@ func watchHandler(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		filePath, err := resolveSessionFile(cfg, sessionID)
-		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
-			return
-		}
-
 		lastOffsetStr := c.Query("lastOffset")
 		if lastOffsetStr == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "lastOffset parameter is required"})
@@ -271,70 +273,122 @@ func watchHandler(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
-		fw, err := hub.Get(filePath)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to watch file"})
+		// Try local file first
+		filePath, localErr := parser.ResolveSessionFile(cfg.JSONLDir, sessionID)
+		if localErr == nil {
+			watchLocalSession(c, cfg, sessionID, filePath, lastOffset)
 			return
 		}
-		defer hub.Release(filePath)
 
-		sub := fw.Subscribe()
-		defer fw.Unsubscribe(sub)
+		// Try remote agent
+		if agentMgr != nil && agentMgr.HasSession(sessionID) {
+			watchRemoteSession(c, cfg, agentMgr, sessionID, lastOffset)
+			return
+		}
 
-		c.Header("Content-Type", "text/event-stream")
-		c.Header("Cache-Control", "no-cache")
-		c.Header("Connection", "keep-alive")
-		c.Header("X-Accel-Buffering", "no")
-
-		// Send initial ping immediately to establish connection
-		c.SSEvent("ping", gin.H{
-			"timestamp": time.Now().UTC().Format(time.RFC3339),
-		})
-		c.Writer.Flush()
-
-		pingInterval := time.Duration(cfg.Realtime.SSEPingInterval) * time.Millisecond
-		pingTicker := time.NewTicker(pingInterval)
-		defer pingTicker.Stop()
-
-		clientGone := c.Request.Context().Done()
-		c.Stream(func(w io.Writer) bool {
-			select {
-			case <-clientGone:
-				return false
-			case evt := <-sub:
-				if evt.Type == "error" {
-					errMsg := "file error"
-					if evt.Err != nil {
-						errMsg = evt.Err.Error()
-					}
-					c.SSEvent("error", gin.H{"error": errMsg})
-					return false
-				}
-				// File was modified — count lines
-				totalLines, err := watcher.CountLines(filePath)
-				if err != nil {
-					log.Printf("error counting lines for %s: %v", filePath, err)
-					c.SSEvent("error", gin.H{"error": "failed to read file"})
-					return false
-				}
-				newCount := totalLines - lastOffset
-				if newCount < 0 {
-					newCount = 0
-				}
-				if newCount > 0 {
-					c.SSEvent("update", gin.H{
-						"sessionId":         sessionID,
-						"currentTotalLines": totalLines,
-						"newEventCount":     newCount,
-					})
-				}
-				return true
-			case <-pingTicker.C:
-				c.SSEvent("ping", gin.H{
-					"timestamp": time.Now().UTC().Format(time.RFC3339),
-				})
-				return true
-			}
-		})
+		c.JSON(http.StatusNotFound, gin.H{"error": "session not found"})
 	}
+}
+
+func watchLocalSession(c *gin.Context, cfg *config.Config, sessionID, filePath string, lastOffset int) {
+	fw, err := hub.Get(filePath)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to watch file"})
+		return
+	}
+	defer hub.Release(filePath)
+
+	sub := fw.Subscribe()
+	defer fw.Unsubscribe(sub)
+
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+
+	c.SSEvent("ping", gin.H{"timestamp": time.Now().UTC().Format(time.RFC3339)})
+	c.Writer.Flush()
+
+	pingInterval := time.Duration(cfg.Realtime.SSEPingInterval) * time.Millisecond
+	pingTicker := time.NewTicker(pingInterval)
+	defer pingTicker.Stop()
+
+	clientGone := c.Request.Context().Done()
+	c.Stream(func(w io.Writer) bool {
+		select {
+		case <-clientGone:
+			return false
+		case evt := <-sub:
+			if evt.Type == "error" {
+				errMsg := "file error"
+				if evt.Err != nil {
+					errMsg = evt.Err.Error()
+				}
+				c.SSEvent("error", gin.H{"error": errMsg})
+				return false
+			}
+			totalLines, err := watcher.CountLines(filePath)
+			if err != nil {
+				log.Printf("error counting lines for %s: %v", filePath, err)
+				c.SSEvent("error", gin.H{"error": "failed to read file"})
+				return false
+			}
+			newCount := totalLines - lastOffset
+			if newCount < 0 {
+				newCount = 0
+			}
+			if newCount > 0 {
+				c.SSEvent("update", gin.H{
+					"sessionId":         sessionID,
+					"currentTotalLines": totalLines,
+					"newEventCount":     newCount,
+				})
+			}
+			return true
+		case <-pingTicker.C:
+			c.SSEvent("ping", gin.H{"timestamp": time.Now().UTC().Format(time.RFC3339)})
+			return true
+		}
+	})
+}
+
+func watchRemoteSession(c *gin.Context, cfg *config.Config, agentMgr *agent.Manager, sessionID string, lastOffset int) {
+	sub := agentMgr.SubscribeSSE(sessionID)
+	defer agentMgr.UnsubscribeSSE(sessionID, sub)
+
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("X-Accel-Buffering", "no")
+
+	c.SSEvent("ping", gin.H{"timestamp": time.Now().UTC().Format(time.RFC3339)})
+	c.Writer.Flush()
+
+	pingInterval := time.Duration(cfg.Realtime.SSEPingInterval) * time.Millisecond
+	pingTicker := time.NewTicker(pingInterval)
+	defer pingTicker.Stop()
+
+	clientGone := c.Request.Context().Done()
+	c.Stream(func(w io.Writer) bool {
+		select {
+		case <-clientGone:
+			return false
+		case evt := <-sub:
+			newCount := evt.TotalLines - lastOffset
+			if newCount < 0 {
+				newCount = 0
+			}
+			if newCount > 0 {
+				c.SSEvent("update", gin.H{
+					"sessionId":         sessionID,
+					"currentTotalLines": evt.TotalLines,
+					"newEventCount":     newCount,
+				})
+			}
+			return true
+		case <-pingTicker.C:
+			c.SSEvent("ping", gin.H{"timestamp": time.Now().UTC().Format(time.RFC3339)})
+			return true
+		}
+	})
 }

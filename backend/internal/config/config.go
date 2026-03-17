@@ -12,6 +12,12 @@ type Config struct {
 	Server   ServerConfig   `yaml:"server"`
 	Limits   LimitsConfig   `yaml:"limits"`
 	Realtime RealtimeConfig `yaml:"realtime"`
+	Agent    AgentConfig    `yaml:"agent"`
+}
+
+type AgentConfig struct {
+	Enabled bool   `yaml:"enabled"`
+	Token   string `yaml:"token"`
 }
 
 type RealtimeConfig struct {
@@ -49,6 +55,10 @@ func Load() (*Config, error) {
 			SSEEnabled:      getEnvBool("SSE_ENABLED", true),
 			SSEPingInterval: getEnvInt("SSE_PING_INTERVAL", 30000),
 			PollInterval:    getEnvInt("POLL_INTERVAL", 5000),
+		},
+		Agent: AgentConfig{
+			Enabled: getEnvBool("AGENT_ENABLED", false),
+			Token:   getEnv("AGENT_TOKEN", ""),
 		},
 	}
 

@@ -15,3 +15,14 @@ limits:
   max_file_size: 1073741824  # 1GB in bytes
   page_size: 100
   max_search_results: 1000
+
+# Real-time updates
+realtime:
+  sse_enabled: true
+  sse_ping_interval: 30000  # milliseconds
+  poll_interval: 5000       # milliseconds
+
+# Remote agent support (for reading sessions from other servers)
+agent:
+  enabled: false
+  token: ""  # Authentication token for agent connections (set via AGENT_TOKEN env var)
